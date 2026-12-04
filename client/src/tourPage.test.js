@@ -106,6 +106,14 @@ describe('the tour page', () => {
     expect(app).toMatch(/<Route path="\/" element=\{<StaticHome \/>\} \/>/)
     expect(app).toMatch(/const HOME_HOP = 'wl_home_hop'/)
   })
+
+  it('gives the lazy landing its own Suspense, so the hop flag is read once per load', () => {
+    // Without it the first mount suspends, React reruns the initializer, the
+    // retry finds the flag consumed and reloads "/" forever.
+    const app = readFileSync(join(here, 'App.jsx'), 'utf8')
+    const body = app.slice(app.indexOf('function StaticHome()'), app.indexOf('const FAQ '))
+    expect(body).toMatch(/<Suspense fallback=\{<PageFallback \/>\}><EcosystemLanding \/><\/Suspense>/)
+  })
 })
 
 describe('the tour page keeps its h1 while the film plays', () => {
