@@ -8,8 +8,14 @@ import {
 } from '../assistantAi'
 import { track } from '../analytics'
 import { api } from '../api'
-import { answerLocally } from '../localAssistant'
 import AiReport from './AiReport'
+
+// The on-device answerer carries the whole glossary and FAQ (~45 KB gzipped).
+// This component mounts on every app page for its launcher button, so a
+// static import made every visit download that data whether or not the chat
+// was ever opened. It is fetched when the panel opens (and awaited before an
+// answer, in case the first question beats it), then the browser caches it.
+const loadLocalAssistant = () => import('../localAssistant')
 
 // What the chat says when an answer does not come, by what went wrong.
 const ERROR_COPY = {
@@ -208,6 +214,7 @@ export default function AssistantChat() {
   // UI consumes the pushed entry so it doesn't swallow a later Back press.
   useEffect(() => {
     if (!open) return
+    loadLocalAssistant().catch(() => {})
     window.history.pushState({ wlcAssistant: true }, '')
     const onPop = () => {
       if (showHistoryRef.current) {
@@ -287,6 +294,7 @@ export default function AssistantChat() {
       const list = Array.isArray(holdings) ? holdings : []
       const prices = api.getCachedPrices?.(list.map(h => h.coin_id).join(',')) || {}
       await new Promise(r => setTimeout(r, 250)) // a beat, so the reply does not flash in
+      const { answerLocally } = await loadLocalAssistant()
       const rawReply = answerLocally(question, { lang, holdings: list, prices })
       const { text: replyText, navs } = parseAssistantReply(rawReply)
       // Answered on the device, not by an AI model: no AI label or report button.
