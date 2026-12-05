@@ -8,7 +8,6 @@ import {
 } from '../assistantAi'
 import { track } from '../analytics'
 import { api } from '../api'
-import { answerLocally } from '../localAssistant'
 import AiReport from './AiReport'
 
 // What the chat says when an answer does not come, by what went wrong.
@@ -283,10 +282,15 @@ export default function AssistantChat() {
       // Answered on the device from the portfolio, the app's pages, the
       // glossary and the FAQ: no server, no AI model, works offline.
       const question = newMessages[newMessages.length - 1]?.text || ''
+      // The answer engine carries the glossary and the FAQ (~45 KB gzipped).
+      // Loaded on the first question rather than with the floating button,
+      // which mounts on every page and is rarely opened.
+      const localAssistant = import('../localAssistant')
       const holdings = await Promise.resolve(api.getPortfolio()).catch(() => [])
       const list = Array.isArray(holdings) ? holdings : []
       const prices = api.getCachedPrices?.(list.map(h => h.coin_id).join(',')) || {}
       await new Promise(r => setTimeout(r, 250)) // a beat, so the reply does not flash in
+      const { answerLocally } = await localAssistant
       const rawReply = answerLocally(question, { lang, holdings: list, prices })
       const { text: replyText, navs } = parseAssistantReply(rawReply)
       // Answered on the device, not by an AI model: no AI label or report button.
