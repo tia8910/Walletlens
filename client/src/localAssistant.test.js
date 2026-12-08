@@ -76,6 +76,12 @@ describe('the on-device assistant', () => {
     expect(chat).not.toMatch(/chatWithAssistant\(/)
     expect(chat).toMatch(/!m\.local && <AiReport surface="assistant"/)
   })
+  it('is loaded only when the chat is used, so the glossary and FAQ stay off every page', () => {
+    const chat = readFileSync(join(here, 'components/AssistantChat.jsx'), 'utf8')
+    expect(chat).not.toMatch(/^import .*localAssistant/m)
+    expect(chat).toMatch(/const loadLocalAssistant = \(\) => import\('\.\.\/localAssistant'\)/)
+    expect(chat).toMatch(/const \{ answerLocally \} = await loadLocalAssistant\(\)/)
+  })
   it('gives no buy or sell advice, but points to the tools and the holding', () => {
     const r = ask('Should I sell ETH?')
     expect(r).toMatch(/^I can't tell you what to buy or sell/)
