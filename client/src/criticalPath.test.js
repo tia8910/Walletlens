@@ -150,3 +150,17 @@ describe('the market snapshot paints from whichever source answers first', () =>
     expect(fn).toMatch(/cgPromise\.then\(/)
   })
 })
+
+// Home's lesson card imports the Academy catalog with import() so the
+// catalog — every lesson's text in every app language, ~23 KB gzip — loads
+// after Home has painted. A static import anywhere else in Dashboard's graph
+// silently undoes that: VideoThumb took `youtubeId` from the catalog, which
+// put the whole of it on the Dashboard's critical path.
+describe('Home loads the Academy catalog lazily', () => {
+  const graph = staticGraph(join(src, 'pages', 'Dashboard.jsx'))
+
+  it('does not statically reach data/academyVideos from Dashboard', () => {
+    expect(graph.files.has(join(src, 'components', 'LatestLesson.jsx'))).toBe(true)
+    expect(graph.files.has(join(src, 'data', 'academyVideos.js'))).toBe(false)
+  })
+})
