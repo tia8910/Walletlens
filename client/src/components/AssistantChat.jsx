@@ -8,7 +8,10 @@ import {
 } from '../assistantAi'
 import { track } from '../analytics'
 import { api } from '../api'
-import { answerLocally } from '../localAssistant'
+// The on-device answerer is loaded on the first question, not with the
+// bubble. It carries the glossary and the FAQ in four languages (~130 KB),
+// and the bubble mounts on every page while most visits never ask anything.
+const loadAnswerer = () => import('../localAssistant')
 import AiReport from './AiReport'
 
 // What the chat says when an answer does not come, by what went wrong.
@@ -199,6 +202,8 @@ export default function AssistantChat() {
   // whose closure is set up once (deps: [open]) and would otherwise go stale.
   const showHistoryRef = useRef(false)
   useEffect(() => { showHistoryRef.current = showHistory }, [showHistory])
+  // Opening the panel warms the answerer, so the first reply is not slower.
+  useEffect(() => { if (open) loadAnswerer().catch(() => {}) }, [open])
 
   // Hardware / browser Back button. Critical in the Android TWA: without this,
   // pressing Back while the chat is open navigates the WebView away (or exits
@@ -286,7 +291,11 @@ export default function AssistantChat() {
       const holdings = await Promise.resolve(api.getPortfolio()).catch(() => [])
       const list = Array.isArray(holdings) ? holdings : []
       const prices = api.getCachedPrices?.(list.map(h => h.coin_id).join(',')) || {}
-      await new Promise(r => setTimeout(r, 250)) // a beat, so the reply does not flash in
+      // A beat, so the reply does not flash in — the answerer loads meanwhile.
+      const [{ answerLocally }] = await Promise.all([
+        loadAnswerer(),
+        new Promise(r => setTimeout(r, 250)),
+      ])
       const rawReply = answerLocally(question, { lang, holdings: list, prices })
       const { text: replyText, navs } = parseAssistantReply(rawReply)
       // Answered on the device, not by an AI model: no AI label or report button.
