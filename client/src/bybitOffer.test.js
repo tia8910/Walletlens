@@ -36,7 +36,7 @@ describe('where the Bybit offer may appear', () => {
 
   it('ships with the switch on, and never serves it stale', () => {
     expect(JSON.parse(read('../public/offers.json')).enabled).toBe(true)
-    expect(read('../public/_headers')).toMatch(/\/offers\.json\n\s+Content-Type: application\/json\n\s+Cache-Control: no-cache/)
+    expect(read('../public/_headers')).toMatch(/\/offers\.json\n\s+Content-Type: application\/json\n(\s+! Cache-Control\n)?\s+Cache-Control: no-cache/)
   })
 })
 
