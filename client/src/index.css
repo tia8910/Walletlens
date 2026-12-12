@@ -1328,12 +1328,19 @@ h1, h2, h3, .display { font-family: var(--display); letter-spacing: -0.02em; }
 /* Dark emerald radial wash — promoted to its own GPU layer so DOM changes
    elsewhere don't trigger a repaint of this expensive blur. */
 body::before {
-  content: ''; position: fixed; inset: -20%; z-index: -2; pointer-events: none;
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   /* Bottom-right ambient wash only. The top-left green radial was removed — at
      20% 10% it sat directly behind the topbar logo and read as a green circle. */
   background:
     radial-gradient(40% 35% at 80% 90%, rgba(var(--gd-rgb),0.06) 0%, transparent 70%);
-  filter: blur(60px);
+  /* Oversized by 40% so the blur has room to bleed past the viewport edges.
+     Done with scale() rather than inset:-20%: when the app mounts, v2.css
+     re-pins this layer to inset:0, and a change of inset is a layout shift —
+     a 172 px one on a phone, worth 0.2 CLS on every cold load of every app
+     route. A transform change is not a layout shift. The blur is divided by
+     the same 1.4 so the scaled result matches the old 60px. */
+  transform: scale(1.4);
+  filter: blur(43px);
   opacity: 1;
   will-change: transform;
 }
