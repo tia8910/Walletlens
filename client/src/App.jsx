@@ -129,7 +129,12 @@ function StaticHome() {
     return false
   })
   useEffect(() => { if (!fallback) window.location.replace('/') }, [fallback])
-  return fallback ? <EcosystemLanding /> : null
+  // Its own boundary, so StaticHome commits before the lazy page loads. With
+  // only the route-level Suspense above it, the first mount suspends on
+  // EcosystemLanding, React discards the uncommitted state and runs the
+  // initializer again: the retry finds the flag already consumed, sets it,
+  // and replaces the page, which reloads forever.
+  return fallback ? <Suspense fallback={<PageFallback />}><EcosystemLanding /></Suspense> : null
 }
 const FAQ              = lazy(() => import('./pages/FAQ'))
 const Privacy      = lazy(() => import('./pages/Privacy'))
