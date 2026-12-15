@@ -8,7 +8,11 @@ import {
 } from '../assistantAi'
 import { track } from '../analytics'
 import { api } from '../api'
-import { answerLocally } from '../localAssistant'
+// The local answerer carries the whole glossary and FAQ (~45 KB gzipped).
+// The chat bubble mounts on every app page, so importing it statically put
+// that data on every page load for a panel most visits never open. It is
+// fetched on the first question instead, and warmed when the panel opens.
+const loadAssistant = () => import('../localAssistant')
 import AiReport from './AiReport'
 
 // What the chat says when an answer does not come, by what went wrong.
@@ -165,6 +169,8 @@ export default function AssistantChat() {
   // Clearing every conversation asks for a second tap; it cannot be undone.
   const [confirmClear, setConfirmClear] = useState(false)
   useEffect(() => { if (!showHistory) setConfirmClear(false) }, [showHistory])
+  // Warm the answerer as soon as the panel opens, so the first reply has no fetch to wait on.
+  useEffect(() => { if (open) loadAssistant().catch(() => {}) }, [open])
   const [conversations, setConversations] = useState([])
   const scrollRef = useRef(null)
   const inputRef = useRef(null)
@@ -287,6 +293,7 @@ export default function AssistantChat() {
       const list = Array.isArray(holdings) ? holdings : []
       const prices = api.getCachedPrices?.(list.map(h => h.coin_id).join(',')) || {}
       await new Promise(r => setTimeout(r, 250)) // a beat, so the reply does not flash in
+      const { answerLocally } = await loadAssistant()
       const rawReply = answerLocally(question, { lang, holdings: list, prices })
       const { text: replyText, navs } = parseAssistantReply(rawReply)
       // Answered on the device, not by an AI model: no AI label or report button.
