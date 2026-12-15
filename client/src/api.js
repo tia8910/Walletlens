@@ -45,7 +45,6 @@ import {
   runSchemaMigrations,
 } from './data/storage';
 import { foldBalances as _foldBalancesPure, diffHoldings } from './data/portfolio';
-import { analyzeTechnicals } from './technicals';
 import { isIntlTicker, toMajorUnit, countryFromDevice, sessionOpen, usSessionOpen } from './data/markets';
 import { dataUrl, voiceProxy, siteApi } from './apiHosts.js'
 import { estimatedPrices as realEstimates, RA_STORE } from './realAssets'
@@ -3309,6 +3308,10 @@ export const api = {
           if (closes.length < 20) { out[id] = null; cache[id] = { t: now, v: null }; return; }
           // Pass OHLCV data for advanced indicators when available
           const ohlcv = out[id + ':ohlcv'] || null
+          // Loaded on first use, not imported at the top: a static import put the
+          // TA engine in the entry's modulepreloads, so every page (landing,
+          // blog, dashboard) downloaded it whether or not anything asked for TA.
+          const { analyzeTechnicals } = await import('./technicals')
           const ta = analyzeTechnicals(closes, closes[closes.length - 1], ohlcv)
           // Attach raw OHLCV to ta so synthesis functions can derive fundamentals for non-crypto
           if (ohlcv && ohlcv.length > 0) ta.ohlcv = ohlcv
