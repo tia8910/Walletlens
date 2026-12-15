@@ -51,6 +51,7 @@ import { isMsStore, msStoreSkips } from './msStore'
 import ExtensionToolbar from './components/ExtensionToolbar'
 import OfflineNotice from './components/OfflineNotice'
 import NotificationBell from './components/NotificationBell'
+import { prefetchOnIdle } from './idlePrefetch'
 import './v3.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -829,43 +830,39 @@ export default function App() {
   // likely navigation is instant. On the landing page we pre-warm all core app
   // pages; from within the app we prefetch the most common next destinations.
   useEffect(() => {
-    const schedule = requestIdleCallback
-      ? (fn, opts) => requestIdleCallback(fn, opts)
-      : (fn, opts) => setTimeout(fn, opts?.timeout ?? 2000)
-    const cancel = requestIdleCallback ? cancelIdleCallback : clearTimeout
-
+    // Guarded and connection-aware: see idlePrefetch.js.
     const path = location.pathname
-    const ids = []
+    let loaders = []
 
     if (path === '/') {
       // Landing: prime all primary app chunks in priority order.
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 3000 }),
-        schedule(() => import('./pages/Transactions'), { timeout: 5000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 7000 }),
-        schedule(() => import('./pages/Blog'),         { timeout: 9000 }),
-        schedule(() => import('./pages/Academy'),      { timeout: 11000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    3000],
+        [() => import('./pages/Transactions'), 5000],
+        [() => import('./pages/Coach'),        7000],
+        [() => import('./pages/Blog'),         9000],
+        [() => import('./pages/Academy'),      11000],
+      ]
     } else if (path === '/dashboard' || isV2Path(path)) {
-      ids.push(
-        schedule(() => import('./pages/Transactions'), { timeout: 2000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 4000 }),
-        schedule(() => import('./pages/Technicals'),   { timeout: 6000 }),
-        schedule(() => import('./pages/Alpha'),        { timeout: 8000 }),
-      )
+      loaders = [
+        [() => import('./pages/Transactions'), 2000],
+        [() => import('./pages/Coach'),        4000],
+        [() => import('./pages/Technicals'),   6000],
+        [() => import('./pages/Alpha'),        8000],
+      ]
     } else if (path === '/transactions') {
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 2000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 4000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    2000],
+        [() => import('./pages/Coach'),        4000],
+      ]
     } else if (path === '/coach') {
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 2000 }),
-        schedule(() => import('./pages/Technicals'),   { timeout: 4000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    2000],
+        [() => import('./pages/Technicals'),   4000],
+      ]
     }
 
-    return () => ids.forEach(id => cancel(id))
+    return prefetchOnIdle(loaders)
   }, [location.pathname])
 
   // Fire GA page_view on every SPA route change so every page in the sitemap
