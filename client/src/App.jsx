@@ -17,7 +17,6 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const PriceTicker = lazy(() => import('./components/PriceTicker'))
 const SmartMoneyTicker = lazy(() => import('./components/SmartMoneyTicker'))
 import ErrorBoundary from './components/ErrorBoundary'
-import DynamicBackground from './components/DynamicBackground'
 import Logo from './components/Logo'
 import Icon from './components/Icon'
 import BottomNav from './components/BottomNav'
@@ -954,7 +953,14 @@ export default function App() {
 
   return (
     <div className="wl-app">
-      <DynamicBackground />
+      {/* No particle canvas here any more. DynamicBackground drew a full-
+          screen particle field on every frame of every app page, at z-index
+          -3 behind <body> — and v2/v3 give body an opaque !important
+          background, so not one of those pixels ever reached the screen
+          (screenshots with the canvas shown and hidden are byte-identical).
+          It still cost a canvas redraw and a composite per frame for as long
+          as the app was open: about a quarter of the main thread on an idle
+          Markets or Settings page under 4x CPU throttling. */}
       <ExtensionToolbar />
       <OfflineNotice />
       <div className="wl-mood-aura" aria-hidden="true" />
