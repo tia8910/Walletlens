@@ -22,7 +22,11 @@ describe('prices for coins found by search', () => {
   })
   it('prices search results with one fast request first, then the slow sources only for what is missing', () => {
     expect(src).toMatch(/api\.quickPrices\?\.\(ids\)/)
-    expect(src).toMatch(/const rest = ids\.filter\(id => !got\.has\(id\)\)\.slice\(0, 8\)/)
+    // Our own server at the same time as CoinGecko.
+    expect(src).toMatch(/api\.serverQuotes\?\.\(fresh\)/)
+    expect(src).toMatch(/const rest = ids\.filter\(id => !priced\.has\(id\)\)\.slice\(0, 8\)/)
+    // The app's own coin list answers before CoinGecko's search.
+    expect(src).toMatch(/api\.searchLocal\?\.\(term\)/)
     expect(api).toMatch(/simple\/price\?ids=\$\{list\.map\(encodeURIComponent\)\.join\(','\)\}&vs_currencies=usd&include_24hr_change=true/)
   })
   it('does not count a CoinGecko row with no price as priced', () => {

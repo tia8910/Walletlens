@@ -47,7 +47,7 @@ import {
 import { foldBalances as _foldBalancesPure, diffHoldings } from './data/portfolio';
 import { analyzeTechnicals } from './technicals';
 import { isIntlTicker, toMajorUnit, countryFromDevice, sessionOpen, usSessionOpen } from './data/markets';
-import { dataUrl, voiceProxy, siteApi } from './apiHosts.js'
+import { dataUrl, voiceProxy, siteApi, PUSH_API } from './apiHosts.js'
 import { estimatedPrices as realEstimates, RA_STORE } from './realAssets'
 
 export {
@@ -2675,6 +2675,35 @@ export const api = {
       if (usd > 0) out[id] = { usd, usd_24h_change: Number(d[id].usd_24h_change) || 0 };
     }
     return out;
+  },
+
+  // Prices from WalletLens's own server (the push worker's /quotes): it asks
+  // CoinGecko, Yahoo and Coinbase from Cloudflare, with no CORS proxy in the
+  // way, and keeps each answer for five minutes. Same origin as the page, so
+  // nothing a blocklist or a throttled proxy can slow down. Ids and tickers
+  // only: no amounts or anything else about the portfolio.
+  serverQuotes: async (coins) => {
+    const list = (coins || [])
+      .filter(c => c?.id && /^[a-z0-9._-]{1,80}$/i.test(c.id) && /^[A-Z0-9.=^-]{1,20}$/.test(String(c.symbol || '').toUpperCase()))
+      .slice(0, 40);
+    if (!list.length) return {};
+    const key = (c) => `crypto:${String(c.id).toLowerCase()}:${String(c.symbol).toUpperCase()}`;
+    try {
+      const res = await fetchWithTimeout(`${PUSH_API}/quotes?a=${encodeURIComponent(list.map(key).join(','))}`, 6000);
+      const d = res?.ok ? await res.json() : null;
+      const out = {};
+      for (const c of list) {
+        const usd = Number(d?.quotes?.[key(c)]);
+        if (usd > 0) out[c.id] = { usd, usd_24h_change: null };
+      }
+      return out;
+    } catch { return {}; }
+  },
+
+  // The app's own coin list (the data worker's coins.json, kept on the
+  // device): answers a search at once, before CoinGecko's search returns.
+  searchLocal: async (query) => {
+    try { return await searchCatalogue(query); } catch { return []; }
   },
 
   searchCoins: async (query) => {
