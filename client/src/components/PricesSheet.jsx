@@ -42,10 +42,13 @@ export default function PricesSheet({ items = [], onClose }) {
   // are then priced in one batch.
   const [found, setFound] = useState([])
   const [searching, setSearching] = useState(false)
-  const [pricing, setPricing] = useState(false)
+  // The ids still waiting for a price. Each row says "Pricing…" only while
+  // its own price is on the way, not until the slowest coin is done.
+  const [pending, setPending] = useState(() => new Set())
+  const pricing = pending.size > 0
   useEffect(() => {
     const term = q.trim()
-    if (term.length < 2 || !(cls === 'all' || cls === 'crypto')) { setFound([]); setSearching(false); setPricing(false); return }
+    if (term.length < 2 || !(cls === 'all' || cls === 'crypto')) { setFound([]); setSearching(false); setPending(new Set()); return }
     let alive = true
     setSearching(true)
     const timer = setTimeout(async () => {
@@ -56,11 +59,26 @@ export default function PricesSheet({ items = [], onClose }) {
       setFound(res)
       const ids = res.map(c => c.id).filter(Boolean)
       if (!ids.length) return
-      setPricing(true)
-      Promise.resolve(api.getPrices(ids.join(',')))
-        .then(px => { if (alive && px) setQuotes(qq => ({ ...qq, ...px })) })
+      setPending(new Set(ids))
+      const settle = (px) => {
+        if (!alive) return
+        const got = Object.keys(px || {}).filter(id => Number(px[id]?.usd) > 0)
+        if (got.length) setQuotes(qq => ({ ...qq, ...px }))
+        setPending(p => { const n = new Set(p); for (const id of got) n.delete(id); return n })
+        return got
+      }
+      // 1. One fast request for all of them: most prices land in about a second.
+      const fast = await Promise.resolve(api.quickPrices?.(ids)).catch(() => ({}))
+      const got = new Set(settle(fast) || [])
+      if (!alive) return
+      // 2. The slower sources (exchanges, DEX pools) only for what is still
+      //    missing, the first few results, which are the ones on screen.
+      const rest = ids.filter(id => !got.has(id)).slice(0, 8)
+      if (!rest.length) { setPending(new Set()); return }
+      Promise.resolve(api.getPrices(rest.join(',')))
+        .then(settle)
         .catch(() => {})
-        .finally(() => { if (alive) setPricing(false) })
+        .finally(() => { if (alive) setPending(new Set()) })
     }, 250)
     return () => { alive = false; clearTimeout(timer) }
   }, [q, cls])
@@ -186,7 +204,7 @@ export default function PricesSheet({ items = [], onClose }) {
                   <CoinLogo coinId={r.id} symbol={r.name} image={r.image} size={34} />
                   <div className="nl-row-n"><b>{r.name}</b>{r.full && <small>{r.full}</small>}</div>
                   {r.searched && r.price == null ? (
-                    <div className="nl-row-v nl-row-np"><small>{pricing ? t('nlPricing') : t('nlNoPrice')}</small></div>
+                    <div className="nl-row-v nl-row-np"><small>{pending.has(r.id) ? t('nlPricing') : t('nlNoPrice')}</small></div>
                   ) : (
                     <div className="nl-row-v"><b>{fmt(r.price)}</b><small className={r.change == null ? '' : r.change >= 0 ? 'up' : 'down'}>{pct(r.change)}</small></div>
                   )}

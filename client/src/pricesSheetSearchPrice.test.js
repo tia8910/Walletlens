@@ -12,12 +12,18 @@ const api = readFileSync(join(here, 'api.js'), 'utf8')
 
 describe('prices for coins found by search', () => {
   it('says the price is coming, then that there is none', () => {
-    expect(src).toMatch(/pricing \? t\('nlPricing'\) : t\('nlNoPrice'\)/)
+    // Per row: "Pricing…" only while that coin's own price is on the way.
+    expect(src).toMatch(/pending\.has\(r\.id\) \? t\('nlPricing'\) : t\('nlNoPrice'\)/)
     const dict = en.translation || en
     expect(JSON.stringify(dict)).toMatch(/"nlNoPrice"/)
   })
   it('puts priced coins first once prices settle, not while they arrive', () => {
     expect(src).toMatch(/if \(!pricing\) more\.sort\(\(a, b\) => \(a\.price == null\) - \(b\.price == null\)\)/)
+  })
+  it('prices search results with one fast request first, then the slow sources only for what is missing', () => {
+    expect(src).toMatch(/api\.quickPrices\?\.\(ids\)/)
+    expect(src).toMatch(/const rest = ids\.filter\(id => !got\.has\(id\)\)\.slice\(0, 8\)/)
+    expect(api).toMatch(/simple\/price\?ids=\$\{list\.map\(encodeURIComponent\)\.join\(','\)\}&vs_currencies=usd&include_24hr_change=true/)
   })
   it('does not count a CoinGecko row with no price as priced', () => {
     expect(api).toMatch(/if \(!c\?\.id \|\| !\(Number\(c\.current_price\) > 0\)\) continue;/)
