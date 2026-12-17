@@ -2660,6 +2660,23 @@ export const api = {
 
   getCoinCatalogue: () => _loadCoinCatalogue(),
 
+  // One CoinGecko request for a set of coin ids (the ids search returns),
+  // raced over the proxies: about a second, four at most. The full getPrices
+  // path tries its sources one after another, which for coins that are hard
+  // to price could take twenty seconds before anything showed. This answers
+  // what CoinGecko knows at once; getPrices then fills only what it missed.
+  quickPrices: async (ids) => {
+    const list = [...new Set((ids || []).filter(Boolean))].slice(0, 50);
+    if (!list.length) return {};
+    const d = await fetchJSONFast(`${COINGECKO_BASE}/simple/price?ids=${list.map(encodeURIComponent).join(',')}&vs_currencies=usd&include_24hr_change=true`);
+    const out = {};
+    for (const id of list) {
+      const usd = Number(d?.[id]?.usd);
+      if (usd > 0) out[id] = { usd, usd_24h_change: Number(d[id].usd_24h_change) || 0 };
+    }
+    return out;
+  },
+
   searchCoins: async (query) => {
     if (!query) return [];
     const data = await fetchJSONFast(`${COINGECKO_BASE}/search?query=${encodeURIComponent(query)}`);
