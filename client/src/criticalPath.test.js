@@ -150,3 +150,25 @@ describe('the market snapshot paints from whichever source answers first', () =>
     expect(fn).toMatch(/cgPromise\.then\(/)
   })
 })
+
+// The dashboard is the app's home route. Its static imports are paid for
+// before it can render at all, and an empty portfolio — every first visit —
+// draws no chart.
+describe('the dashboard does not wait on recharts', () => {
+  const dash = readFileSync(join(src, 'pages', 'Dashboard.jsx'), 'utf8')
+  const hook = readFileSync(join(src, 'hooks', 'useRecharts.js'), 'utf8')
+  const config = readFileSync(resolve(src, '..', 'vite.config.js'), 'utf8')
+
+  it('has no static recharts import', () => {
+    expect(staticImports(join(src, 'pages', 'Dashboard.jsx'))).not.toContain('recharts')
+  })
+
+  it('loads the charts on demand, only when there is something to chart', () => {
+    expect(hook).toMatch(/import\('\.\.\/dashboardCharts'\)/)
+    expect(dash).toMatch(/useRecharts\(enriched\.length > 0\)/)
+  })
+
+  it('keeps the re-export module in the charts chunk, so nothing static rides along with it', () => {
+    expect(config).toMatch(/\/src\/dashboardCharts\.'\)\) return 'charts'/)
+  })
+})
