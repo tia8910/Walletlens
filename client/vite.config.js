@@ -210,6 +210,11 @@ export default defineConfig({
           if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router-dom') || id.includes('node_modules/react-router/')) {
             return 'react-vendor'
           }
+          // The dashboard's re-export module rides in the charts chunk. Left
+          // as a chunk of its own, Rollup packed unrelated shared code (a
+          // notification helper) into it, and the dashboard's static import
+          // of that helper dragged recharts back onto its critical path.
+          if (id.includes('/src/dashboardCharts.')) return 'charts'
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor') || id.includes('node_modules/d3shape') || id.includes('node_modules/d3array')) {
             return 'charts'
           }
