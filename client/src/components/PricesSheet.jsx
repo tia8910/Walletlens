@@ -51,35 +51,57 @@ export default function PricesSheet({ items = [], onClose }) {
     if (term.length < 2 || !(cls === 'all' || cls === 'crypto')) { setFound([]); setSearching(false); setPending(new Set()); return }
     let alive = true
     setSearching(true)
-    const timer = setTimeout(async () => {
-      const res = await Promise.resolve(api.searchCoins(term)).catch(() => [])
+    const asked = new Set()
+    const priced = new Set()
+    const settle = (px) => {
       if (!alive) return
-      setSearching(false)
-      if (!Array.isArray(res)) return
-      setFound(res)
-      const ids = res.map(c => c.id).filter(Boolean)
-      if (!ids.length) return
-      setPending(new Set(ids))
-      const settle = (px) => {
+      const got = Object.keys(px || {}).filter(id => Number(px[id]?.usd) > 0 && !priced.has(id))
+      if (!got.length) return
+      for (const id of got) priced.add(id)
+      setQuotes(qq => {
+        const next = { ...qq }
+        // A later source keeps a 24 h change an earlier one had.
+        for (const id of got) next[id] = { ...px[id], usd_24h_change: px[id].usd_24h_change ?? qq[id]?.usd_24h_change ?? null }
+        return next
+      })
+      setPending(p => { const n = new Set(p); for (const id of got) n.delete(id); return n })
+    }
+    // Price a set of search results: our own server and CoinGecko at the same
+    // time (whichever answers first shows), then the slower sources only for
+    // the first few still missing.
+    const price = async (coins) => {
+      const fresh = coins.filter(c => c?.id && !asked.has(c.id))
+      if (!fresh.length) return
+      for (const c of fresh) asked.add(c.id)
+      const ids = fresh.map(c => c.id)
+      setPending(p => new Set([...p, ...ids]))
+      await Promise.all([
+        Promise.resolve(api.serverQuotes?.(fresh)).then(settle).catch(() => {}),
+        Promise.resolve(api.quickPrices?.(ids)).then(settle).catch(() => {}),
+      ])
+      if (!alive) return
+      const rest = ids.filter(id => !priced.has(id)).slice(0, 8)
+      if (rest.length) await Promise.resolve(api.getPrices(rest.join(','))).then(settle).catch(() => {})
+      if (alive) setPending(p => { const n = new Set(p); for (const id of ids) n.delete(id); return n })
+    }
+    const timer = setTimeout(() => {
+      let fromSearch = false
+      // The app's own coin list answers at once; CoinGecko's search, which
+      // knows every coin, replaces it when it arrives.
+      Promise.resolve(api.searchLocal?.(term)).then(local => {
+        if (!alive || fromSearch || !Array.isArray(local) || !local.length) return
+        setFound(local)
+        price(local)
+      }).catch(() => {})
+      Promise.resolve(api.searchCoins(term)).catch(() => []).then(res => {
         if (!alive) return
-        const got = Object.keys(px || {}).filter(id => Number(px[id]?.usd) > 0)
-        if (got.length) setQuotes(qq => ({ ...qq, ...px }))
-        setPending(p => { const n = new Set(p); for (const id of got) n.delete(id); return n })
-        return got
-      }
-      // 1. One fast request for all of them: most prices land in about a second.
-      const fast = await Promise.resolve(api.quickPrices?.(ids)).catch(() => ({}))
-      const got = new Set(settle(fast) || [])
-      if (!alive) return
-      // 2. The slower sources (exchanges, DEX pools) only for what is still
-      //    missing, the first few results, which are the ones on screen.
-      const rest = ids.filter(id => !got.has(id)).slice(0, 8)
-      if (!rest.length) { setPending(new Set()); return }
-      Promise.resolve(api.getPrices(rest.join(',')))
-        .then(settle)
-        .catch(() => {})
-        .finally(() => { if (alive) setPending(new Set()) })
-    }, 250)
+        setSearching(false)
+        if (!Array.isArray(res) || !res.length) return
+        fromSearch = true
+        setFound(res)
+        price(res)
+      })
+    }, 200)
     return () => { alive = false; clearTimeout(timer) }
   }, [q, cls])
 

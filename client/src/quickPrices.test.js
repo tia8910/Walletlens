@@ -22,3 +22,23 @@ describe('quickPrices', () => {
     expect(await api.quickPrices([])).toEqual({})
   })
 })
+
+describe('serverQuotes', () => {
+  it('asks our own server by id and ticker only, and maps the answer back to ids', async () => {
+    const fetchMock = vi.fn(async (url) => ({
+      ok: true, status: 200,
+      json: async () => ({ quotes: { 'crypto:sei-network:SEI': 0.17 } }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    const px = await api.serverQuotes([{ id: 'sei-network', symbol: 'sei' }, { id: 'om', symbol: 'OM' }, { id: 'bad id', symbol: 'X' }])
+    expect(px).toEqual({ 'sei-network': { usd: 0.17, usd_24h_change: null } })
+    const url = decodeURIComponent(String(fetchMock.mock.calls[0][0]))
+    expect(url).toContain('/api/push/quotes?a=crypto:sei-network:SEI,crypto:om:OM')
+    expect(url).not.toContain('bad id')
+  })
+
+  it('is empty, never an error, when the server is out of reach', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    expect(await api.serverQuotes([{ id: 'sei-network', symbol: 'SEI' }])).toEqual({})
+  })
+})
