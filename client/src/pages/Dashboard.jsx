@@ -59,7 +59,7 @@ import { reportInstallReferrer } from '../installReferrer'
 import { noteSupportOpen } from '../supportNudge'
 import SupportNudge from '../components/SupportNudge'
 import { VOICE_API, voiceProxy } from '../apiHosts.js'
-import { dataUrl } from '../apiHosts.js'
+import { loadMarketSnapshot } from '../marketSnapshot.js'
 import { sevenDayMap, sparkMap, trendFor } from '../assetTrend'
 import TrendArrow, { TrendBadge } from '../components/TrendArrow'
 import { MoneyFlowBadge } from '../components/MoneyFlow'
@@ -2982,8 +2982,7 @@ export default function Dashboard() {
     // One request, no polling. A weekly number does not change fast enough to
     // be worth refetching, and a failure here costs the arrows their longer
     // window, not the dashboard.
-    fetch(dataUrl('market.json') + '?t=' + Math.floor(Date.now() / 3_600_000))
-      .then(r => r.ok ? r.json() : null)
+    loadMarketSnapshot()
       .then(d => {
         if (cancelled || !d?.coins) return
         setSevenDay(sevenDayMap(d.coins))
