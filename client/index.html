@@ -88,6 +88,22 @@
     <link rel="preconnect" href="https://walletlens-voice.tarek-abdelhameed.workers.dev" crossorigin />
     <link rel="preconnect" href="https://walletlens-data.tarek-abdelhameed.workers.dev" crossorigin>
 
+    <!-- Root font size, before anything paints. The app is sized in rem and its
+         default is 14px, not the browser's 16px. Setting it once the bundle had
+         loaded drew every page twice, the prerendered text included, and
+         scored as a layout shift. Same rule as applySettings() in
+         src/settingsUtils.js; src/rootFontSize.test.js keeps the two equal. -->
+    <script>
+      (function () {
+        var size = '14px';
+        try {
+          var s = JSON.parse(localStorage.getItem('wl_settings') || '{}');
+          size = { md: '16px', lg: '18px' }[s.fontSize] || size;
+        } catch (e) {}
+        document.documentElement.style.fontSize = size;
+      })();
+    </script>
+
     <!-- TWA (Google Play app) detection — must run before any ad/marketing
          tag loads. The Play app launches with an android-app:// referrer on
          the first navigation only, so the flag is persisted for later visits.

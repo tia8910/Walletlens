@@ -7,6 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { LanguageProvider, initialLanguage } from './LanguageContext'
 import { translations, loadLanguage } from './i18n'
 import { ThemeProvider } from './ThemeContext'
+import { applySettings } from './settingsUtils'
 import { initAutoTrack, initErrorTracking, initHumanSignal, setInterestSegments } from './analytics'
 import { INTERESTS_EVENT } from './data/interestsEvent'
 import { applyMsStore } from './msStore'
@@ -180,6 +181,10 @@ function mountApp() {
 function renderApp() {
   // Before React replaces #root: the splash's copy plays its exit over the app.
   handOffSplash()
+  // Font size, compact spacing and ticker visibility, before the first render.
+  // An inline script in index.html has already set the font size, so that the
+  // prerendered page paints at it too.
+  applySettings()
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <ErrorBoundary>

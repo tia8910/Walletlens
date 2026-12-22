@@ -40,7 +40,6 @@ import { useBiometricLock, BiometricLockScreen } from './components/BiometricLoc
 import { setAppInteractive, startReviewScheduler, featureVisitEnded, noteMoment } from './reviewPrompt'
 import { isInstalledApp, isAndroidApp } from './nativeBridge'
 import { useCanInstall, promptInstall } from './pwaInstall'
-import { applySettings } from './settingsUtils'
 import { initMood } from './moodEngine'
 import { pendingVaultPayload, consumeVaultPayload } from './nativeVault'
 import { inAppShell, seedFromVault } from './nativeShell'
@@ -669,7 +668,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    requestAnimationFrame(() => { applySettings(); initMood() })
+    requestAnimationFrame(() => initMood())
     const _standalone = isInstalledApp()
     if (_standalone) {
       setIsStandalone(true)

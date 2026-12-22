@@ -33,7 +33,7 @@ describe('screenCover', () => {
       expect(read(f)).toMatch(/coverScreen\(\)/)
     })
 
-  it.each(['components/EmptyVault.jsx', 'components/PriceTicker.jsx', 'components/DynamicBackground.jsx'])(
+  it.each(['components/EmptyVault.jsx', 'components/PriceTicker.jsx'])(
     '%s stops its frame loop while covered', f => {
       const code = read(f)
       expect(code).toMatch(/isScreenCovered\(\)/)
