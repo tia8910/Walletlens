@@ -129,30 +129,68 @@ export default function EmptyVault({ onScreenshot, onVoice, onManual, onQuickAdd
 
   // One clock. It only advances while the stage is on screen and the tab is
   // visible, so a phone in a pocket is not animating a page nobody sees.
+  //
+  // Two more reasons to hold still, both measured on a 4x-throttled phone
+  // profile, where this loop was most of the empty dashboard's Total Blocking
+  // Time:
+  //
+  // - On a first visit the welcome flow and the setup screens open over this
+  //   stage as opaque full-screen layers. IntersectionObserver still calls the
+  //   stage "on screen" under them, so the whole scene was re-rendered every
+  //   frame behind a cover nobody can see through. A hit test at the centre
+  //   of the stage, a few times a second, says whether anything sits on top.
+  // - Every frame is a React render of the whole SVG. On a device that cannot
+  //   keep up, those renders ran back to back as long tasks and left no gap
+  //   for a tap. When frames are arriving slowly, renders are paced to ~30 fps;
+  //   the timeline is driven by real time, so the motion keeps its speed.
   useEffect(() => {
     if (reduce) return
-    let raf = 0, onScreen = true
+    let raf = 0, onScreen = true, covered = false
     const st = clockRef.current
+    let slow = 0, lastPaint = 0
     const tick = now => {
       if (!st.last) st.last = now
-      const dt = Math.min(0.1, (now - st.last) / 1000)
+      const gap = now - st.last
+      const dt = Math.min(0.1, gap / 1000)
       st.last = now
       st.c += dt
       if (!st.held) st.u += dt
-      if (st.u >= LOOP) { st.u -= LOOP; st.k = (st.k + 1) % SCENES.length; setK(st.k) }
-      setU(st.u); setClock(st.c)
+      // Smoothed frame interval: well above 16.7 ms means rendering is the bottleneck.
+      slow = slow ? slow * 0.9 + gap * 0.1 : gap
+      let sceneChanged = false
+      if (st.u >= LOOP) { st.u -= LOOP; st.k = (st.k + 1) % SCENES.length; sceneChanged = true }
+      if (sceneChanged || slow < 22 || now - lastPaint >= 32) {
+        lastPaint = now
+        if (sceneChanged) setK(st.k)
+        setU(st.u); setClock(st.c)
+      }
       raf = requestAnimationFrame(tick)
     }
-    const start = () => { if (!raf && onScreen && !document.hidden) { st.last = 0; raf = requestAnimationFrame(tick) } }
+    const start = () => { if (!raf && onScreen && !covered && !document.hidden) { st.last = 0; slow = 0; raf = requestAnimationFrame(tick) } }
     const stop = () => { cancelAnimationFrame(raf); raf = 0 }
+    const isCovered = () => {
+      const root = rootRef.current
+      if (!root || typeof document.elementFromPoint !== 'function') return false
+      const r = (root.querySelector('.ev-svg') || root).getBoundingClientRect()
+      const x = r.left + r.width / 2, y = r.top + r.height / 2
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false
+      const hit = document.elementFromPoint(x, y)
+      return !!hit && !root.contains(hit)
+    }
+    const check = () => {
+      if (!onScreen || document.hidden) return
+      covered = isCovered()
+      covered ? stop() : start()
+    }
     const io = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? start() : stop() })
+      ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? check() : stop() })
       : null
     if (io && rootRef.current) io.observe(rootRef.current)
-    const vis = () => (document.hidden ? stop() : start())
+    const vis = () => (document.hidden ? stop() : check())
     document.addEventListener('visibilitychange', vis)
-    start()
-    return () => { stop(); io?.disconnect(); document.removeEventListener('visibilitychange', vis) }
+    const poll = setInterval(check, 400)
+    check()
+    return () => { stop(); clearInterval(poll); io?.disconnect(); document.removeEventListener('visibilitychange', vis) }
   }, [reduce])
 
   const pick = i => {
