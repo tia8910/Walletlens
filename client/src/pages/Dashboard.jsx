@@ -2,10 +2,8 @@ import { lazy, Suspense, memo, useEffect, useMemo, useRef, useState, useCallback
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { isV2Active } from '../v2Preview'
-import {
-  ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
-  PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
-} from 'recharts'
+// recharts is loaded after first paint — see hooks/useRecharts.js.
+import { useRecharts } from '../hooks/useRecharts'
 import { usSessionOpen } from '../data/markets'
 import { api, getCachedCoinImage } from '../api'
 import { useSwipeDismiss } from '../hooks/useSwipeDismiss'
@@ -2892,6 +2890,10 @@ const PortfolioBrief = memo(function PortfolioBrief({ enriched, totalValue, tota
   )
 })
 
+// Stand-in while recharts loads, so the destructuring in Dashboard has
+// something to read. Never rendered: every chart checks RC first.
+const NO_CHARTS = {}
+
 export default function Dashboard() {
   const newLook = useNewLook()
   const navigate = useNavigate()
@@ -3598,6 +3600,17 @@ export default function Dashboard() {
         : [],
     }
   }, [portfolio, prices, coinImages, loaded, pricesLoading])
+
+  // Every chart on this page sits behind enriched.length > 0, so an empty
+  // portfolio — every first visit — never downloads recharts at all. RC is
+  // null until the chunk arrives; each chart renders a same-height
+  // placeholder until then, and the names below are only rendered when RC is
+  // set.
+  const RC = useRecharts(enriched.length > 0)
+  const {
+    ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
+    PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
+  } = RC || NO_CHARTS
 
   // Feed the Android home-screen widgets. They are native and cannot read this
   // page's localStorage, so the numbers are handed over through a local intent.
@@ -4854,6 +4867,7 @@ export default function Dashboard() {
               }
               // Driven directly by the real perfSeries values (snapshots → transaction
               // replay → simulation), so the curve is accurate across all chart types.
+              if (!RC) return <div className="dvx-chart-ph" style={{ height: 180 }} aria-hidden="true" />
               return (
                 <ResponsiveContainer key={perfTf + chartType} width="100%" height={180}>
                   <ComposedChart data={isCandles ? perfCandles : perfSeries} margin={{ left:0, right:0, top:8, bottom:0 }}>
@@ -5027,6 +5041,7 @@ export default function Dashboard() {
               {cardVis.pnl_chart && pnlData.length > 0 && (
                 <div className="glass-card">
                   <h3 style={{ margin:'0 0 0.75rem' }}>{t('dsPnlByAsset')}</h3>
+                  {!RC ? <div className="dvx-chart-ph" style={{ height: 160 }} aria-hidden="true" /> : (
                   <ResponsiveContainer width="100%" height={160}>
                     <BarChart data={pnlData} margin={{ left:0, right:0, top:4, bottom:0 }}>
                       <defs>
@@ -5053,6 +5068,7 @@ export default function Dashboard() {
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
+                  )}
                 </div>
               )}
 
@@ -5460,6 +5476,7 @@ export default function Dashboard() {
                 {catAllocData.length === 0
                   ? <p className="muted">{t('noHoldings')}</p>
                   : <>
+                    {!RC ? <div className="dvx-chart-ph" style={{ height: 200 }} aria-hidden="true" /> : (
                     <ResponsiveContainer width="100%" height={200}>
                       <PieChart>
                         <Pie data={catAllocData} dataKey="value" cx="50%" cy="50%"
@@ -5469,6 +5486,7 @@ export default function Dashboard() {
                         <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color:'var(--text)', fontWeight:700 }} labelStyle={{ color:'var(--text)', fontWeight:700 }} formatter={(v, n) => [cv(v), n]}/>
                       </PieChart>
                     </ResponsiveContainer>
+                    )}
                     <ul className="dvx-legend">
                       {catAllocData.map((d, i) => (
                         <li key={d.name} className="dvx-legend-item">
