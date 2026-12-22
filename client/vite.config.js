@@ -189,6 +189,10 @@ export default defineConfig({
     // esnext: no transpilation overhead for modern browsers
     target: 'esnext',
     cssCodeSplit: true,
+    // Chunk graph for scripts/prerender.mjs, which uses it to preload each
+    // prerendered route's own page chunk (see routePreloads there). Removed
+    // from dist once read, so it is never deployed.
+    manifest: true,
     chunkSizeWarningLimit: 400,
     reportCompressedSize: process.env.CI === 'true',
     // Skip modulepreload polyfill — all target browsers support native modulepreload
