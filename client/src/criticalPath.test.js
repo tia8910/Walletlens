@@ -88,6 +88,15 @@ describe('the critical path stays lean', () => {
     expect(graph.packages.has('react-router-dom')).toBe(true)
   })
 
+  it('keeps recharts off the Dashboard chunk\'s static imports', () => {
+    // A static import made the Dashboard wait for the whole charts chunk
+    // (~440 KB raw) before it could render anything, although the default
+    // Home shows no recharts chart at all. It loads when a chart mounts.
+    const dash = join(src, 'pages', 'Dashboard.jsx')
+    expect(staticImports(dash)).not.toContain('recharts')
+    expect(readFileSync(dash, 'utf8')).toMatch(/import\('recharts'\)/)
+  })
+
   it('loads the Drive auto-backup dynamically', () => {
     const app = readFileSync(join(src, 'App.jsx'), 'utf8')
     expect(app).toMatch(/import\('\.\/driveAutoBackup'\)/)

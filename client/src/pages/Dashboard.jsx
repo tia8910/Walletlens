@@ -2,10 +2,6 @@ import { lazy, Suspense, memo, useEffect, useMemo, useRef, useState, useCallback
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { isV2Active } from '../v2Preview'
-import {
-  ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
-  PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
-} from 'recharts'
 import { usSessionOpen } from '../data/markets'
 import { api, getCachedCoinImage } from '../api'
 import { useSwipeDismiss } from '../hooks/useSwipeDismiss'
@@ -77,6 +73,53 @@ let _qrBackupPromise = null
 const _loadQrBackup = () => {
   if (!_qrBackupPromise) _qrBackupPromise = import('../utils/qrBackup')
   return _qrBackupPromise
+}
+
+// recharts (~440 KB raw, the largest chunk the Dashboard used to pull in)
+// loads only once a chart is actually on screen.
+//
+// It was a static import, so every Dashboard visit downloaded and evaluated the
+// whole library before the Dashboard module could run at all — the net-worth
+// figure and holdings waited on it. Yet the default Home draws none of these
+// charts: they belong to the classic overview (?look=classic) and the demo.
+// Now the first chart to render mounts a placeholder of its exact height, the
+// placeholder starts the import, and every chart fills in when it lands, with
+// nothing below it shifting. A Home with no chart never fetches the library.
+let _recharts = null
+let _rechartsPromise = null
+const _rechartsWaiters = new Set()
+function loadRecharts() {
+  if (!_rechartsPromise) {
+    _rechartsPromise = import('recharts').then(m => {
+      _recharts = m
+      for (const fn of _rechartsWaiters) fn(m)
+      _rechartsWaiters.clear()
+      return m
+    }, err => { _rechartsPromise = null; throw err })
+  }
+  return _rechartsPromise
+}
+function ChartSlot({ height }) {
+  useEffect(() => { loadRecharts().catch(() => {}) }, [])
+  return <div style={{ width: '100%', height }} aria-hidden="true" />
+}
+const NoChart = () => null
+const CHARTS_PENDING = {
+  ...Object.fromEntries([
+    'AreaChart', 'Area', 'BarChart', 'Bar', 'ComposedChart', 'Line', 'PieChart', 'Pie', 'Cell',
+    'Tooltip', 'XAxis', 'YAxis', 'CartesianGrid', 'ReferenceLine',
+  ].map(name => [name, NoChart])),
+  ResponsiveContainer: ChartSlot,
+}
+function useRecharts() {
+  const [mod, setMod] = useState(_recharts)
+  useEffect(() => {
+    if (mod) return
+    if (_recharts) { setMod(_recharts); return }
+    _rechartsWaiters.add(setMod)
+    return () => { _rechartsWaiters.delete(setMod) }
+  }, [mod])
+  return mod || CHARTS_PENDING
 }
 
 // Lazy-loaded: modals, tab-specific panels, and below-the-fold overview widgets
@@ -2893,6 +2936,10 @@ const PortfolioBrief = memo(function PortfolioBrief({ enriched, totalValue, tota
 })
 
 export default function Dashboard() {
+  const {
+    ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
+    PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
+  } = useRecharts()
   const newLook = useNewLook()
   const navigate = useNavigate()
   const location = useLocation()
