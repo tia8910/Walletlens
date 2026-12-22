@@ -47,6 +47,7 @@ import {
 import { foldBalances as _foldBalancesPure, diffHoldings } from './data/portfolio';
 import { isIntlTicker, toMajorUnit, countryFromDevice, sessionOpen, usSessionOpen } from './data/markets';
 import { dataUrl, voiceProxy, siteApi, PUSH_API } from './apiHosts.js'
+import { loadMarketSnapshot } from './marketSnapshot.js'
 import { estimatedPrices as realEstimates, RA_STORE } from './realAssets'
 
 export {
@@ -477,23 +478,9 @@ const BINANCE_ID_OVERRIDES = {
 // straight to gh-pages, like stock-prices.json). Because it's served from
 // walletlens.live itself it works on networks that block crypto APIs and
 // CORS proxies outright — if the site loads, this loads.
-let _staticMarket = null;
-let _staticMarketAt = 0;
 async function _loadStaticMarket() {
-  const now = Date.now();
-  if (_staticMarket && now - _staticMarketAt < 10 * 60_000) return _staticMarket;
-  try {
-    const res = await fetchWithTimeout(dataUrl('market.json') + '?t=' + Math.floor(now / 1_800_000), 5000);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.coins) && data.coins.length > 0) {
-        _staticMarket = data.coins;
-        _staticMarketAt = now;
-        return _staticMarket;
-      }
-    }
-  } catch {}
-  return null;
+  const data = await loadMarketSnapshot();
+  return data ? data.coins : null;
 }
 
 // ── Coin catalogue (top 1000, same-origin) ──────────────────────────────────
