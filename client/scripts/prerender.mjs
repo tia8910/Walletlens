@@ -472,11 +472,22 @@ ${ecoFaq.html}
 <p><a href="/dashboard">Open the free net worth tracker &rarr;</a> &middot; <a href="/zakat-calculator">Zakat calculator</a> &middot; <a href="/rebalancing-calculator">Rebalancing calculator</a> &middot; <a href="/privacy">Privacy</a></p>
 `
 
+// dist/index.html is, in production, almost never the home page: the Pages
+// worker answers "/" with the static tour, so this file is what the SPA
+// fallback (`/* /index.html 200` in _redirects) hands to every deep link
+// without a prerendered shell of its own, /asset/<id> included. Whatever it
+// fetches, every one of those app loads fetches too.
+//
+// So no hero preload (that image belongs to Landing.jsx, which "/" never
+// renders: StaticHome falls back to EcosystemPage) and no <img> in the
+// crawlable block. Together they were ~133 KB of landing-page screenshots,
+// one of them at fetchpriority=high, competing with the app's own JS on
+// every fallback route. The text stays for crawlers.
 write('/', buildPage({
   path: '/',
   title: 'WalletLens — Private Investment Management App',
   description: 'Manage crypto, stocks, gold, cash and property in one private portfolio, with buy and sell signals, risk scans, alerts and AI analysis. Free, no account. Web, Android, Windows, Chrome.',
-  bodyHtml: ecoBody + homeBody,
+  bodyHtml: (ecoBody + homeBody).replace(/<p><img\b[^>]*><\/p>\s*|<img\b[^>]*>/g, ''),
   jsonLd: [
     // WebApplication + Organization are emitted once site-wide from the global
     // JSON-LD in index.html (single canonical instance, one aggregateRating).
@@ -485,7 +496,6 @@ write('/', buildPage({
     // matched nothing rendered, which is the mismatch Google penalises.
     ecoFaq.jsonLd,
   ],
-  heroImage: true,
 }))
 
 // ── Free Net Worth Tracker (comparison landing) ──────────────────────────────
