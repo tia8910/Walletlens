@@ -2659,6 +2659,7 @@ export default {
     // Android onboarding: one object, built by hand
     nbHello: 'Alles, was dir gehört, vereint.',
     nbHelloSub: 'Krypto, Aktien, Gold, Bargeld, dein Zuhause. Dreh es mit dem Finger.',
+    nbSound: 'Ton',
     nbBegin: 'Beginnen',
     nbHaveBackup: 'Ich habe schon ein Backup',
     nbOwn: 'Was besitzt du?',

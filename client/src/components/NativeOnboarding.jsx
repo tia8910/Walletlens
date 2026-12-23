@@ -15,6 +15,7 @@ import { hasNativeGoals } from '../goalNative'
 import { requestNotifyPermission } from '../localNotify'
 import { noteAskShown } from '../push'
 import { canPinWidget, pinWidget } from '../nativeWidgets'
+import useKeyboardDock from '../hooks/useKeyboardDock'
 import sfx from '../sfx'
 import { primeEffectAudio } from '../screenEffectsRuntime'
 import {
@@ -128,6 +129,10 @@ export default function NativeOnboarding({ onDone }) {
   const [turn, setTurn] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [flat, setFlat] = useState(false)
+  const [sound, setSound] = useState(() => sfx.isEnabled())
+  // While a number is typed the screen lays itself out above the keyboard.
+  const [typing, setTyping] = useState(false)
+  const dock = useKeyboardDock(setTyping)
 
   const currency = useMemo(readCurrency, [])
   const starters = useMemo(() => starterAssets(t, currency), [t, currency])
@@ -143,7 +148,20 @@ export default function NativeOnboarding({ onDone }) {
   useEffect(() => { try { localStorage.setItem(ONBOARD_STEP_KEY, String(step)) } catch {} }, [step])
   useEffect(() => { writeDraft({ rows, fall, alert, drive, restored }) }, [rows, fall, alert, drive, restored])
   useEffect(() => { try { track('onboarding_step_view', { step: id }) } catch {} }, [id])
-  useEffect(() => sfx.holdAmbient(), [])
+  // The music starts here, or with the first tap where the phone wants one,
+  // and holds its breath while the app is out of sight.
+  const idRef = useRef(id)
+  idRef.current = id
+  useEffect(() => {
+    try { sfx.onboarding().start(idRef.current) } catch {}
+    const onSight = () => sfx.pause(document.hidden)
+    document.addEventListener('visibilitychange', onSight)
+    return () => { document.removeEventListener('visibilitychange', onSight); try { sfx.onboarding().stop() } catch {} }
+  }, [sound])
+  function toggleSound() {
+    const on = !sound
+    sfx.setEnabled(on); setSound(on)
+  }
 
   const loadHoldings = useCallback(() => api.getPortfolio().then(h => { setHoldings(h || []); return h || [] }).catch(() => []), [])
   useEffect(() => { loadHoldings() }, [loadHoldings])
@@ -157,12 +175,15 @@ export default function NativeOnboarding({ onDone }) {
   }, [ids, mergePrices])
 
   // ── moving through it ───────────────────────────────────────────────────
+  const catsRef = useRef([])
   const go = useCallback((name) => {
+    const forward = STEPS.indexOf(name) > STEPS.indexOf(idRef.current)
     setStep(STEPS.indexOf(name)); setTurn(0); setFocus(''); setError(''); setSheet('')
     if (name === 'weight') setAt(0)
-    try { name === 'reveal' ? sfx.playCashIn() : sfx.playRise(true); sfx.haptic(name === 'reveal' ? [12, 30, 18] : 8) } catch {}
+    try { name === 'reveal' ? sfx.onboarding().assemble(catsRef.current) : sfx.onboarding().step(name, forward); sfx.haptic(name === 'reveal' ? [12, 30, 18] : 8) } catch {}
   }, [])
   const has = pieces.length > 0
+  catsRef.current = pieces.map(p => p.asset.cat).reverse()
 
   function back() {
     if (sheet) { setSheet(''); return }
@@ -215,7 +236,7 @@ export default function NativeOnboarding({ onDone }) {
     const ro = new ResizeObserver(measure)
     ro.observe(root.current); ro.observe(panel.current)
     return () => ro.disconnect()
-  }, [id])
+  }, [id, typing])
 
   const { layers, height } = layersFor(id, { pieces, rows, at: Math.min(at, rows.length - 1), focus, prices, hero: HERO })
   const target = useMemo(() => {
@@ -252,6 +273,8 @@ export default function NativeOnboarding({ onDone }) {
   // Turn it with a finger on any step; on the weighing step, pulling up adds.
   const drag = useRef(null)
   function dragStart(e) {
+    // Touching the object puts the keyboard away.
+    if (typing) document.activeElement?.blur?.()
     drag.current = { x: e.clientX, y: e.clientY, turn, pos: row ? positionOf(row.amt, max) : 0 }
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* works without */ }
     setDragging(true)
@@ -261,7 +284,7 @@ export default function NativeOnboarding({ onDone }) {
     if (!d) return
     const dx = e.clientX - d.x, dy = d.y - e.clientY
     setTurn(d.turn + dx * 0.6)
-    if (id === 'weight' && row && (d.pulling || Math.abs(dy) > 10)) { d.pulling = true; setAmount(amountAt(d.pos + dy / 260, max)) }
+    if (id === 'weight' && row && (d.pulling || Math.abs(dy) > 10)) { d.pulling = true; pull(d.pos + dy / 260) }
   }
   function dragEnd() { drag.current = null; setDragging(false) }
 
@@ -270,7 +293,7 @@ export default function NativeOnboarding({ onDone }) {
     const k = assetKey(asset), on = rows.some(r => assetKey(r.asset) === k)
     setRows(on ? rows.filter(r => assetKey(r.asset) !== k) : [...rows, { asset, amt: '' }])
     setTurn(x => x + (on ? -20 : 20))
-    try { on ? sfx.playSelect(0, false) : sfx.playCoin(rows.length % 6); sfx.haptic(on ? 5 : 12) } catch {}
+    try { on ? sfx.onboarding().lift() : sfx.onboarding().land(asset.cat, rows.length); sfx.haptic(on ? 5 : 12) } catch {}
     if (!on) try { track('welcome_start_pick', { cat: asset.cat, asset_category: asset.category }) } catch {}
   }
   function pickFromSheet(asset) {
@@ -280,6 +303,12 @@ export default function NativeOnboarding({ onDone }) {
   function setAmount(v) {
     const clean = typeof v === 'number' ? (v > 0 ? String(v) : '') : v.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')
     setRows(prev => prev.map(r => (r === prev[Math.min(at, prev.length - 1)] ? { ...r, amt: clean } : r)))
+  }
+
+  /** Dragged or slid: the piece grows, and is heard growing. */
+  function pull(pos) {
+    setAmount(amountAt(pos, max))
+    try { sfx.onboarding().grow(pos, row.asset.cat) } catch {}
   }
 
   async function openShot() {
@@ -303,7 +332,7 @@ export default function NativeOnboarding({ onDone }) {
     const allowed = await requestNotifyPermission().catch(() => false)
     setAlert({ target: level, allowed })
     setBusy(false)
-    try { sfx.playChime(); sfx.haptic([10, 40, 10]) } catch {}
+    try { sfx.onboarding().set(); sfx.haptic([10, 40, 10]) } catch {}
     try { track('onboarding_alert_set', { allowed }) } catch {}
     if (allowed) { setHeads(true); setTimeout(() => setHeads(false), 3200) }
   }
@@ -313,7 +342,7 @@ export default function NativeOnboarding({ onDone }) {
     if (busy) return
     setBusy(true); setError('')
     try {
-      if (await enableLock()) { try { track('biometric_enabled_onboarding'); sfx.playUnlock(); sfx.haptic([20, 40, 60]) } catch {} }
+      if (await enableLock()) { try { track('biometric_enabled_onboarding'); sfx.onboarding().seal(); sfx.haptic([20, 40, 60]) } catch {} }
       else setError(t('obBioSetupFailed'))
     } catch { setError(t('obBioSetupError')) }
     finally { setBusy(false) }
@@ -370,7 +399,7 @@ export default function NativeOnboarding({ onDone }) {
     } catch {}
     writeDraft(null)
     try { track('onboarding_complete', { assets: pieces.length, alert: !!alert, lock: locked, drive: toDrive }) } catch {}
-    try { sfx.playTriumph(); sfx.haptic([20, 40, 60]) } catch {}
+    try { sfx.onboarding().finish(); sfx.haptic([20, 40, 60]) } catch {}
     if (list.length) try { window.dispatchEvent(new CustomEvent(INTERESTS_EVENT, { detail: list })) } catch {}
     try { window.dispatchEvent(new Event('wl-welcome-done')); window.dispatchEvent(new Event('wl:portfolio-updated')) } catch {}
     if (backfill?.length) api.backfillCostBasis(backfill).catch(() => {})
@@ -386,7 +415,7 @@ export default function NativeOnboarding({ onDone }) {
   const main = {
     welcome: { label: t('nbBegin'), on: () => go('own') },
     own: rows.length ? { label: t('nbGive'), on: () => go('weight') } : { label: t('nbChoose'), off: true },
-    weight: !last ? { label: t('nbNext')(nameOf(rows[at + 1]?.asset)), on: () => { setAt(at + 1); setTurn(x => x + 24); try { sfx.playTick(at); sfx.haptic(8) } catch {} } }
+    weight: !last ? { label: t('nbNext')(nameOf(rows[at + 1]?.asset)), on: () => { setAt(at + 1); setTurn(x => x + 24); try { sfx.onboarding().next(at); sfx.haptic(8) } catch {} } }
       : has ? { label: t('nbTogether'), on: () => go('reveal') } : { label: t('nbAmount'), off: true },
     reveal: { label: t(priced ? 'nbProtect' : 'nbContinue'), on: () => go(priced ? 'line' : 'glass') },
     line: alert ? { label: t('nbContinue'), on: () => go('glass') } : { label: t('nbSetLine'), on: setLine },
@@ -401,7 +430,7 @@ export default function NativeOnboarding({ onDone }) {
   const worth = row ? rowValue(row, prices) : 0
 
   return (
-    <div className="onb" ref={root} role="dialog" aria-modal="true" aria-label="WalletLens">
+    <div className="onb" ref={el => { root.current = el; dock.ref.current = el }} onFocus={dock.onFocus} onBlur={dock.onBlur} role="dialog" aria-modal="true" aria-label="WalletLens">
       <canvas ref={canvas} className="onb-canvas" aria-hidden="true" style={flat ? { display: 'none' } : undefined}
         onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
       {flat && id !== 'ready' && <FlatObject layers={layers} />}
@@ -410,11 +439,13 @@ export default function NativeOnboarding({ onDone }) {
         {id === 'welcome' ? (
           <>
             <b className="onb-brand">WalletLens</b>
+            <button className="onb-sound" onClick={toggleSound} aria-pressed={sound} aria-label={t('nbSound')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" /><path d={sound ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5'} /></svg></button>
             <button className="onb-quiet" onClick={() => setSheet('lang')} aria-label={t('obSecLanguage')}>{LANGUAGES.find(l => l.code === lang)?.native || 'English'}</button>
           </>
         ) : (
           <>
             <button className="onb-back" onClick={back} aria-label={t('obBack')}><Icon name="arrow-left" size={22} /></button>
+            <button className="onb-sound" onClick={toggleSound} aria-pressed={sound} aria-label={t('nbSound')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" /><path d={sound ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5'} /></svg></button>
             {canSkip && <button className="onb-quiet" onClick={skip}>{t('obSkip')}</button>}
           </>
         )}
@@ -455,12 +486,13 @@ export default function NativeOnboarding({ onDone }) {
             </h1>
             <label className="onb-amount" style={{ '--n': Math.max(1, row.amt.length) }}>
               {a.valued && <i>$</i>}
-              <input key={assetKey(a)} type="text" inputMode="decimal" value={row.amt} placeholder="0" onChange={e => setAmount(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} aria-label={`${a.label} ${a.unit}`} autoComplete="off" />
+              <input type="text" inputMode="decimal" value={row.amt} placeholder="0" onChange={e => setAmount(e.target.value)}
+                enterKeyHint={last ? 'done' : 'next'}
+                onKeyDown={e => { if (e.key === 'Enter') { if (last) e.currentTarget.blur(); else main.on() } }} aria-label={`${a.label} ${a.unit}`} autoComplete="off" />
             </label>
             <p className="onb-worth">{!(parseFloat(row.amt) > 0) ? t('nbPull') : a.valued ? t('nbEstimate') : worth > 0 ? t('nbAtPrice')(usd0(worth)) : t('nbPriceWait')}</p>
             <input type="range" className="onb-range" min="0" max="1000" step="1" value={Math.round(positionOf(row.amt, max) * 1000)}
-              onChange={e => setAmount(amountAt(Number(e.target.value) / 1000, max))} aria-label={a.label} aria-valuetext={`${row.amt || 0} ${a.unit}`} />
+              onChange={e => pull(Number(e.target.value) / 1000)} aria-label={a.label} aria-valuetext={`${row.amt || 0} ${a.unit}`} />
             <button className="onb-link" onClick={openShot}>{t('nbShot')}</button>
           </>
         )}
@@ -470,7 +502,7 @@ export default function NativeOnboarding({ onDone }) {
             <h1 className="onb-total">{total > 0 ? <CountUp value={total} run /> : <small>{t('nbNoTotal')}</small>}</h1>
             <div className="onb-split">
               {pieces.slice(0, 6).map((p, i) => (
-                <button key={p.key} aria-pressed={focus === p.asset.id} className={focus === p.asset.id ? 'on' : ''} onClick={() => { setFocus(focus === p.asset.id ? '' : p.asset.id); try { sfx.playTick(i); sfx.haptic(6) } catch {} }}>
+                <button key={p.key} aria-pressed={focus === p.asset.id} className={focus === p.asset.id ? 'on' : ''} onClick={() => { setFocus(focus === p.asset.id ? '' : p.asset.id); try { sfx.onboarding().touch(p.asset.cat, i); sfx.haptic(6) } catch {} }}>
                   <Badge asset={p.asset} size={24} /><span>{nameOf(p.asset)}</span>{total > 0 && <b>{shares[i]}%</b>}
                 </button>
               ))}
@@ -484,7 +516,7 @@ export default function NativeOnboarding({ onDone }) {
           <>
             <h1 className="onb-h2">{t('nbLine')}</h1>
             <p className="onb-p">{before}<b className="onb-acc" dir="ltr">{usd0(level)}</b>{after} {hasNativeGoals() && t('nbLineClosed')}</p>
-            <input type="range" className="onb-range is-line" min="5" max="50" step="1" value={fall} onChange={e => { setFall(Number(e.target.value)); setAlert(null) }}
+            <input type="range" className="onb-range is-line" min="5" max="50" step="1" value={fall} onChange={e => { setFall(Number(e.target.value)); setAlert(null); try { sfx.onboarding().line(Number(e.target.value) / 50) } catch {} }}
               aria-label={t('nbLineSlider')} aria-valuetext={`${fall}%`} />
             <p className="onb-note" role="status">{alert ? t(alert.allowed ? 'nbLineSet' : 'nbLineInApp') : t('nbLineBelow')(fall)}</p>
           </>
@@ -521,7 +553,8 @@ export default function NativeOnboarding({ onDone }) {
       </div>
 
       <div className="onb-foot">
-        <button className="onb-main" onClick={main.on} disabled={main.off || busy}>{main.label}</button>
+        {/* Next keeps the keyboard up, so amounts can be typed one after another. */}
+        <button className="onb-main" onPointerDown={e => { if (typing && !last) e.preventDefault() }} onMouseDown={e => { if (typing && !last) e.preventDefault() }} onClick={main.on} disabled={main.off || busy}>{main.label}</button>
         {id === 'welcome' && <button className="onb-quiet is-wide" onClick={() => { setError(''); setSheet('restore') }}>{t('nbHaveBackup')}</button>}
       </div>
 

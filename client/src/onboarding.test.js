@@ -7,6 +7,8 @@ import {
   STEPS, MAX_PIECES, starterAssets, lookOf, piecesOf, sharesOf, insightOf, sliderMax, amountAt, positionOf,
   layersFor, alertLevel, interestsOf, readDraft, writeDraft,
 } from './onboardModel'
+import { CHORDS, materialOf } from './onboardSound'
+import { dockFor } from './hooks/useKeyboardDock'
 import { setupAsset } from './components/WelcomeStart'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -149,5 +151,33 @@ describe('only offers what this phone can do', () => {
     for (const f of readdirSync(here).filter(f => /\.jsx?$/.test(f) && !f.includes('.test.') && f !== 'onboardScene.js')) {
       expect(readFileSync(join(here, f), 'utf8'), f).not.toMatch(/from 'three/)
     }
+  })
+})
+
+describe('typing an amount', () => {
+  const css = readFileSync(join(here, 'components/NativeOnboarding.css'), 'utf8')
+  it('lays the screen out above the keyboard, sheets included', () => {
+    expect(src).toMatch(/useKeyboardDock\(setTyping\)/)
+    expect(src).toMatch(/onFocus=\{dock\.onFocus\} onBlur=\{dock\.onBlur\}/)
+    expect(css).toMatch(/\.onb\.kb-dock \{[^}]*padding-bottom: calc\(100vh - var\(--kb-vvh/)
+    expect(css).toMatch(/\.onb\.kb-dock \.onb-sheet \{ bottom/)
+    // Measured again when the keyboard comes and goes, so the object moves too.
+    expect(src).toMatch(/\}, \[id, typing\]\)/)
+  })
+  it('does not dock twice when the page itself was made shorter', () => {
+    expect(dockFor({ rest: 800, full: 800, vvHeight: 800, typing: true, touch: true })).toEqual({ height: 448, top: 0 })
+    expect(dockFor({ rest: 800, full: 460, vvHeight: 460, typing: true, touch: true })).toBeNull()
+  })
+})
+
+describe('the sound', () => {
+  it('has a chord for every step and a voice for every kind of asset', () => {
+    for (const s of STEPS) expect(CHORDS[s]?.[0], s).toHaveLength(5)
+    expect(['crypto', 'stock', 'metal', 'cash', 'other'].map(materialOf)).toEqual(['metal', 'glass', 'gold', 'paper', 'stone'])
+  })
+  it('can be switched off there and then, and goes quiet in the background', () => {
+    expect(src).toMatch(/onClick=\{toggleSound\} aria-pressed=\{sound\}/)
+    expect(src).toMatch(/visibilitychange/)
+    expect(readFileSync(join(here, 'sfx.js'), 'utf8')).toMatch(/if \(!enabled\) return silent/)
   })
 })

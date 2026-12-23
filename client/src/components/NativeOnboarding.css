@@ -18,11 +18,13 @@ html[dir='rtl'] .onb { font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans',
 .onb-flat { position: absolute; inset-inline: 0; top: 90px; margin: 0 auto; width: 150px; display: flex; flex-direction: column-reverse; gap: 3px; }
 .onb-flat span { display: block; border-radius: 7px; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); transition: height .3s; }
 
-.onb-top { position: absolute; z-index: 3; inset-inline: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); min-height: 48px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.onb-top { position: absolute; z-index: 3; inset-inline: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px); min-height: 48px; display: flex; align-items: center; pointer-events: none; }
 .onb-top > button { pointer-events: auto; }
 .onb-brand { font-size: 16px; font-weight: 600; padding-inline-start: 18px; }
 .onb-back { width: 48px; height: 48px; min-width: 48px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
 html[dir='rtl'] .onb-back svg { transform: scaleX(-1); }
+.onb-sound { margin-inline-start: auto; width: 48px; height: 48px; min-width: 48px; padding: 0; border: 0; background: none; color: #d5e2dc; display: grid; place-items: center; }
+.onb-sound svg { width: 23px; height: 23px; flex: none; }
 .onb-quiet { min-height: 48px; padding: 0 16px; border: 0; background: none; color: #d5e2dc; font-size: 14.5px; font-weight: 500; }
 .onb-quiet.is-wide { width: 100%; }
 
@@ -124,7 +126,20 @@ html[dir='rtl'] :is(.onb-h1, .onb-h2, .onb-total, .onb-amount) { letter-spacing:
 .onb-lang { min-height: 54px; border: 0; background: none; color: inherit; font-size: 24px; font-weight: 300; text-align: start; padding: 0 6px; }
 .onb-lang.on { color: #5fe0ae; }
 .onb-code { width: 100%; box-sizing: border-box; border-radius: 20px; border: 1px solid #45665a; background: #0b1713; color: inherit; padding: 14px 16px; font: 14px/1.5 ui-monospace, monospace; resize: none; user-select: text; -webkit-user-select: text; }
+.onb .onb-code { color: #f3f1ea; background: #0b1713; }
+.onb .onb-code::placeholder { color: #a9c0b6; opacity: 1; }
 .onb-assets { position: relative; z-index: 4001; color: var(--su-text); font-family: var(--su-body); }
+
+/* Typing: everything sits in the part of the screen the keyboard leaves
+   (useKeyboardDock), with only what typing needs. */
+.onb.kb-dock { --kb-gap: calc(100% - var(--kb-vvh, 56vh) - var(--kb-vvt, 0px)); padding-bottom: calc(100vh - var(--kb-vvh, 56vh) - var(--kb-vvt, 0px) + 10px); }
+.onb.kb-dock .onb-panel { max-height: none; padding-bottom: 8px; gap: 2px; }
+.onb.kb-dock .onb-panel :is(.onb-range, .onb-link) { display: none; }
+.onb.kb-dock .onb-ask { font-size: 15px; }
+.onb.kb-dock .onb-amount { font-size: clamp(32px, calc(260px / max(var(--n), 5)), 46px); }
+.onb.kb-dock .onb-main { min-height: 50px; font-size: 16px; }
+.onb.kb-dock .onb-sheet { bottom: var(--kb-gap); max-height: calc(var(--kb-vvh, 56vh) - 12px); }
+.onb.kb-dock .su-sheet { bottom: calc(100vh - var(--kb-vvh, 56vh) - var(--kb-vvt, 0px)); height: calc(var(--kb-vvh, 56vh) - 20px); }
 
 @keyframes onb-in { from { opacity: 0; transform: translateY(22px); } }
 @keyframes onb-up { from { transform: translateY(100%); } }
