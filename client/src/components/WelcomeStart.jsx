@@ -183,7 +183,7 @@ const Caret = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
 )
 
-function AssetSheet({ cat: startCat, current, prices, onPrices, onPick, onClose }) {
+export function AssetSheet({ cat: startCat, current, prices, onPrices, onPick, onClose }) {
   const { t, lang } = useLanguage()
   const [cat, setCat] = useState(startCat)
   // The market the Local markets tab shows: the user's own unless they pick another.
@@ -323,6 +323,76 @@ export function DriveMark() {
   )
 }
 
+/**
+ * Save the balances typed during setup, each bought today at its live price.
+ * Shared by this screen and the Android onboarding. Resolves with the ids to
+ * hand to backfillCostBasis and the price each one was saved at.
+ */
+export async function seedBalances(rows, prices, source = 'welcome_start') {
+  const wallet = await api.ensureWallet()
+  const date = new Date().toISOString().split('T')[0]
+  const seeds = rows.filter(r => r.asset && parseFloat(r.amt) > 0)
+
+  // Fetch live prices so cost basis ≈ current value (P&L starts ~0) —
+  // but never let that fetch decide how long this button spins.
+  //
+  // getPrices fans out per asset class over four tiers of sources and
+  // proxies. When the first ones are unreachable — a blocked network, a
+  // rate-limited CoinGecko — the fan-out still resolves, eventually, and
+  // the await here had no ceiling. "Setting up…" for half a minute, on the
+  // first thing a new user ever does, for numbers they typed themselves
+  // and that get written to localStorage either way.
+  //
+  // So the fetch is given a short deadline it usually beats. Whatever has
+  // not landed by then falls back to the prices already known, and
+  // anything still missing is repaired by backfillCostBasis below, after
+  // the dashboard is already on screen.
+  const ids = [...new Set(seeds.filter(r => !r.asset.valued).map(r => r.asset.id))]
+  const PRICE_DEADLINE_MS = 2500
+  let px = { ...prices, ...(ids.length ? api.getCachedPrices(ids.join(',')) : {}) }
+  if (ids.length) {
+    // The un-raced promise is kept: it is what backfillCostBasis rides on,
+    // and dropping it would throw away a fetch already in flight.
+    const live = api.getPrices(ids.join(',')).catch(() => ({}))
+    const onTime = await Promise.race([
+      live,
+      new Promise(r => setTimeout(() => r(null), PRICE_DEADLINE_MS)),
+    ])
+    if (onTime) px = { ...px, ...onTime }
+  }
+  const priceOf = (a) => {
+    if (a.valued) return 1
+    const p = px[a.id]?.usd ?? px[a.id]?.price
+    if (p) return p
+    // One unit of USD is a dollar and so is a stablecoin. Any other
+    // currency or asset is not, so 0 marks it for backfillCostBasis to
+    // repair once its price lands, rather than pricing it as dollars.
+    return a.id === `${FIAT_PREFIX}usd` || a.cat === 'stable' ? 1 : 0
+  }
+
+  for (const r of seeds) {
+    const a = r.asset
+    const amt = parseFloat(r.amt)
+    await api.addTransaction({
+      wallet_id: wallet.id, type: 'buy', category: a.category,
+      coin_id: a.id, coin_symbol: a.sym, coin_name: a.cat === 'cash' ? `${a.sym} Cash` : a.name,
+      // Metals are priced per troy ounce; grams are converted here.
+      amount: a.grams ? amt / GRAMS_PER_OZ : amt,
+      price_per_unit: priceOf(a), date,
+      ...(a.image ? { coin_image: a.image } : {}),
+    })
+  }
+  track('welcome_start_seed', { source, count: seeds.length, cats: [...new Set(seeds.map(r => r.cat))].join(',') })
+  // One event per asset added, by category, in the same shape as a trade:
+  // onboarding_asset_added for the onboarding report, and buy_transaction
+  // so "what do people buy" counts the balances entered here too.
+  for (const r of seeds) {
+    track('onboarding_asset_added', { asset_category: r.asset.category, source: 'onboarding' })
+    track('buy_transaction', { asset_category: r.asset.category, source: 'onboarding' })
+  }
+  return { ids }
+}
+
 export default function WelcomeStart({ onDone }) {
   const { t } = useLanguage()
   const [rows, setRows] = useState(() => {
@@ -429,67 +499,7 @@ export default function WelcomeStart({ onDone }) {
     if (!hasAny) { skip(); return }
     setBusy(true)
     try {
-      const wallet = await api.ensureWallet()
-      const date = new Date().toISOString().split('T')[0]
-      const seeds = rows.filter(r => r.asset && parseFloat(r.amt) > 0)
-
-      // Fetch live prices so cost basis ≈ current value (P&L starts ~0) —
-      // but never let that fetch decide how long this button spins.
-      //
-      // getPrices fans out per asset class over four tiers of sources and
-      // proxies. When the first ones are unreachable — a blocked network, a
-      // rate-limited CoinGecko — the fan-out still resolves, eventually, and
-      // the await here had no ceiling. "Setting up…" for half a minute, on the
-      // first thing a new user ever does, for numbers they typed themselves
-      // and that get written to localStorage either way.
-      //
-      // So the fetch is given a short deadline it usually beats. Whatever has
-      // not landed by then falls back to the prices already known, and
-      // anything still missing is repaired by backfillCostBasis below, after
-      // the dashboard is already on screen.
-      const ids = [...new Set(seeds.filter(r => !r.asset.valued).map(r => r.asset.id))]
-      const PRICE_DEADLINE_MS = 2500
-      let px = { ...prices, ...(ids.length ? api.getCachedPrices(ids.join(',')) : {}) }
-      if (ids.length) {
-        // The un-raced promise is kept: it is what backfillCostBasis rides on,
-        // and dropping it would throw away a fetch already in flight.
-        const live = api.getPrices(ids.join(',')).catch(() => ({}))
-        const onTime = await Promise.race([
-          live,
-          new Promise(r => setTimeout(() => r(null), PRICE_DEADLINE_MS)),
-        ])
-        if (onTime) px = { ...px, ...onTime }
-      }
-      const priceOf = (a) => {
-        if (a.valued) return 1
-        const p = px[a.id]?.usd ?? px[a.id]?.price
-        if (p) return p
-        // One unit of USD is a dollar and so is a stablecoin. Any other
-        // currency or asset is not, so 0 marks it for backfillCostBasis to
-        // repair once its price lands, rather than pricing it as dollars.
-        return a.id === `${FIAT_PREFIX}usd` || a.cat === 'stable' ? 1 : 0
-      }
-
-      for (const r of seeds) {
-        const a = r.asset
-        const amt = parseFloat(r.amt)
-        await api.addTransaction({
-          wallet_id: wallet.id, type: 'buy', category: a.category,
-          coin_id: a.id, coin_symbol: a.sym, coin_name: a.cat === 'cash' ? `${a.sym} Cash` : a.name,
-          // Metals are priced per troy ounce; grams are converted here.
-          amount: a.grams ? amt / GRAMS_PER_OZ : amt,
-          price_per_unit: priceOf(a), date,
-          ...(a.image ? { coin_image: a.image } : {}),
-        })
-      }
-      track('welcome_start_seed', { count: seeds.length, cats: [...new Set(seeds.map(r => r.cat))].join(',') })
-      // One event per asset added, by category, in the same shape as a trade:
-      // onboarding_asset_added for the onboarding report, and buy_transaction
-      // so "what do people buy" counts the balances entered here too.
-      for (const r of seeds) {
-        track('onboarding_asset_added', { asset_category: r.asset.category, source: 'onboarding' })
-        track('buy_transaction', { asset_category: r.asset.category, source: 'onboarding' })
-      }
+      const { ids } = await seedBalances(rows, prices)
       trackProfileCreated({ method: 'welcome_balances', source: 'welcome_start' })
       try { sfx.playTriumph() } catch {}
       sfx.haptic([12, 40, 18])

@@ -309,6 +309,25 @@ function nonCryptoPictures(coinId, stockUrl) {
   return []
 }
 
+/**
+ * Where one asset's logo can be had, best first, as plain URLs. For drawing it
+ * outside React (the onboarding's 3D pieces), so only sources whose pixels a
+ * canvas may read: our own files and our own origin's icon endpoint.
+ */
+export async function logoSources({ id, sym, image }) {
+  if (id?.startsWith('stock:')) {
+    const tk = id.slice(6).toUpperCase()
+    return [BUNDLED_STOCK_LOGOS.has(tk) ? `/logos/stocks/${tk}.svg` : null, siteApi(`/api/icon?stock=${encodeURIComponent(tk)}`)].filter(Boolean)
+  }
+  if (!id || id.includes(':')) return []
+  return [
+    LOGO_OVERRIDES[id],
+    BUNDLED_LOGOS[id] ? `/logos/coins/${BUNDLED_LOGOS[id]}.svg` : null,
+    image ? siteApi(`/api/icon?url=${encodeURIComponent(image)}`) : null,
+    sym ? siteApi(`/api/icon?sym=${encodeURIComponent(sym)}`) : null,
+  ].filter(Boolean)
+}
+
 function NonCryptoLogo({ coinId, symbol, size = 32, className = 'coin-logo', badgeStyle, fallbackChar }) {
   // Hooks first: every render of this component runs the same ones.
   const stockUrl = useStockLogo(coinId?.startsWith('stock:') ? coinId.slice(6) : '')
