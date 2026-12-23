@@ -32,6 +32,19 @@ function syncViaBridge(json) {
   } catch { return false }
 }
 
+/**
+ * Whether Android can put our widget on the home screen from here. False on
+ * the web, in app versions before the bridge had it, and on launchers that do
+ * not support it, so callers can leave the button out.
+ */
+export function canPinWidget() {
+  try { return !!window.AndroidBridge?.canPinWidget?.() } catch { return false }
+}
+/** Ask Android to place the net worth widget; it shows its own confirmation. */
+export function pinWidget() {
+  try { return !!window.AndroidBridge?.pinWidget?.() } catch { return false }
+}
+
 const SYNC_KEY = 'wl_widget_sync_at'
 const PAYLOAD_KEY = 'wl_widget_payload'
 const DIAG_KEY = 'wl_widget_diag'

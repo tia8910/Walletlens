@@ -1,198 +1,179 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from 'react'
 import Icon from './Icon'
-import CoinLogo from './CoinLogo'
+import CoinLogo, { logoSources } from './CoinLogo'
+import { AssetSheet, DriveMark, seedBalances, setupAsset, rowValue } from './WelcomeStart'
 import './NativeOnboarding.css'
-import OnboardFx from './OnboardFx'
-import { track } from '../analytics'
-import { useTheme, THEMES } from '../ThemeContext'
+import { api } from '../api'
+import { track, trackProfileCreated } from '../analytics'
+import { POPULAR_FIAT } from '../data/assets'
+import { INTERESTS_EVENT } from '../data/interestsEvent'
 import { useLanguage, LANGUAGES } from '../LanguageContext'
 import { useBiometricLock } from './BiometricLock'
+import { isDriveConfigured } from '../googleDrive'
+import { loadProAlerts, saveProAlerts, makeRule } from '../alertRules'
+import { hasNativeGoals } from '../goalNative'
+import { requestNotifyPermission } from '../localNotify'
+import { noteAskShown } from '../push'
+import { canPinWidget, pinWidget } from '../nativeWidgets'
 import sfx from '../sfx'
 import { primeEffectAudio } from '../screenEffectsRuntime'
+import {
+  STEPS, starterAssets, assetKey, lookOf, piecesOf, sharesOf, insightOf, sliderMax, amountAt, positionOf,
+  layersFor, alertLevel, interestsOf, readDraft, writeDraft,
+} from '../onboardModel'
 
-// First-run onboarding in the Android app, told as a short cinematic story
-// rather than a set of forms: one living particle field runs behind every
-// scene and changes behaviour with it, each scene has one thing to touch, and
-// you move through it the way you move through stories (swipe up, or tap on).
+const SmartImport = lazy(() => import('./SmartImport'))
+
+// First-run onboarding in the Android app: you build your portfolio as one
+// solid object. Each asset is a piece in its own material with its logo in
+// relief; it drops in when picked, grows as you pull it up, settles to its
+// true share, gets an alert line drawn through it, goes under glass behind a
+// fingerprint, and lands in a home screen widget. By the end the balances are
+// saved for real, so Home does not open empty.
 //
-//   intro     light streams into the lens; your assets orbit it
-//   language  a 3D drum of greetings; spin it, the centre one is chosen
-//   look      the screen splits into dark and light; colour orbs circle the
-//             preview and tapping one floods the screen with it
-//   security  a fingerprint draws itself under a scanning beam (app only)
-//   launch    one tap on Start; the field goes to warp speed
+// The object itself is onboardScene.js (3D, loaded on demand); what it is made
+// of is onboardModel.js. This file is the words, the controls and the saving.
 
 const ONBOARD_KEY = 'wl_welcomed_v2'
 
-// How far through the flow the user got. Completion is only recorded on the
-// last slide, so anything that reloads the page mid-flow used to drop them
-// back on slide 1 with their theme and language choices apparently undone.
-//
-// Enabling the biometric lock did exactly that on Android: the native side
-// relaunched the TWA, which is fixed there too, but the onboarding should not
-// depend on nothing ever reloading it. An OS memory kill, a pull-to-refresh or
-// a crash produce the same restart, and none of those are avoidable from here.
+// How far through the flow the user got, and what they typed (DRAFT_KEY in
+// onboardModel.js). Completion is only recorded on the last step, so anything
+// that reloads the page mid-flow (an OS memory kill, a crash, a system dialog
+// on a small phone) would otherwise drop them back at the start with every
+// answer gone.
 const ONBOARD_STEP_KEY = 'wl_welcome_step_v2'
 
-const SLIDES = [
-  { id: 'welcome', fx: 'gather', accent: '#22c55e', glow: 'rgba(34,197,94,0.35)', bg: 'radial-gradient(120% 80% at 50% 25%, #06301a 0%, #020c06 60%, #000 100%)' },
-  { id: 'language', fx: 'drift', accent: '#38bdf8', glow: 'rgba(56,189,248,0.3)', bg: 'radial-gradient(120% 80% at 50% 40%, #0a2238 0%, #030a14 60%, #000 100%)', isLanguage: true },
-  { id: 'theme', fx: 'swirl', accent: '#a78bfa', glow: 'rgba(167,139,250,0.3)', bg: 'radial-gradient(120% 80% at 50% 35%, #1a1033 0%, #07040f 60%, #000 100%)', isTheme: true },
-  { id: 'security', fx: 'scan', accent: '#2dd4bf', glow: 'rgba(45,212,191,0.32)', bg: 'radial-gradient(120% 80% at 50% 35%, #06302b 0%, #020d0b 60%, #000 100%)', isSecurity: true },
-  { id: 'go', fx: 'rise', accent: '#22c55e', glow: 'rgba(34,197,94,0.4)', bg: 'radial-gradient(120% 90% at 50% 70%, #0b3d1d 0%, #031208 55%, #000 100%)', final: true },
-]
+// The object as it stands on the first screen, and the coins around it.
+const HERO = [setupAsset('other', 'real-estate'), setupAsset('metal', 'gold-g'), setupAsset('stock', 'AAPL'), setupAsset('crypto', 'ethereum'), setupAsset('crypto', 'bitcoin')]
+const COINS = [...HERO, setupAsset('crypto', 'solana'), setupAsset('stock', 'TSLA'), setupAsset('stock', 'NVDA'), setupAsset('cash', 'USD')].map(lookOf)
+const YAW = { welcome: -38, own: 38, weight: -30, reveal: 140, line: 222, glass: 322, ready: 412 }
 
-// "Hello" in each language's own words, for the language drum.
-const HELLO = { en: 'Hello', ar: 'مرحبا', fr: 'Bonjour', es: 'Hola', de: 'Hallo', it: 'Ciao' }
-const FEATURE_KEYS = ['obFeatPrivate', 'obFeatLivePnl', 'obFeatInsights', 'obFeatAlarms', 'obFeatFree']
-// The welcome lens pulls these in: the same logos the app shows for them.
-export const MAGNET_ASSETS = ['bitcoin', 'metal:xau', 'ethereum', 'stock:AAPL', 'fiat:USD', 'solana']
-const MAGNET_TARGET = 128307
-const FEATURE_ICONS = { obFeatPrivate: 'lock', obFeatLivePnl: 'pulse', obFeatInsights: 'sparkles', obFeatAlarms: 'bell', obFeatFree: 'gift' }
+const usd0 = (v) => '$' + Math.round(v || 0).toLocaleString('en-US')
+const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
-/**
- * The slides this context can actually deliver.
- *
- * App Lock is a feature of the Android app and only of the Android app — the
- * lock is a native BiometricPrompt, and outside the app there is nothing to
- * prompt with. On the web the security slide was therefore a step whose only
- * content was a greyed-out box reading "Fingerprint not available on this
- * device", which is both a dead end and a lie: the device is usually perfectly
- * capable, it is the browser that cannot reach it.
- *
- * BiometricToggle already decided this for Settings, and for the same reason:
- *
- *   "Hidden rather than disabled. A greyed-out row invites 'why can't I turn
- *    this on?', and the honest answer — install the Android app — is not
- *    something a Settings row should be arguing for."
- *
- * Onboarding is a worse place to make that argument than Settings, so the
- * slide is dropped rather than shown broken.
- */
-function slidesFor(canLock) {
-  return canLock ? SLIDES : SLIDES.filter(sl => !sl.isSecurity)
+function readCurrency() {
+  try {
+    const c = (JSON.parse(localStorage.getItem('wl_settings') || '{}').currency || 'USD').toUpperCase()
+    return POPULAR_FIAT.some(f => f.code === c) ? c : 'USD'
+  } catch { return 'USD' }
 }
 
-/** One odometer digit: starts at 0 and rolls to its value, and on to each new one. */
-function OdoDigit({ d, delay }) {
-  const [v, setV] = useState(0)
-  useEffect(() => { const r = requestAnimationFrame(() => setV(d)); return () => cancelAnimationFrame(r) }, [d])
-  return (
-    <span className="ocx-odo-col" aria-hidden="true">
-      <span className="ocx-odo-strip" style={{ transform: `translateY(-${v * 10}%)`, transitionDelay: `${delay}ms` }}>
-        {'0123456789'.split('').map(x => <span key={x}>{x}</span>)}
-      </span>
-    </span>
-  )
+/** The figure that counts up to `value` whenever it lands on a new one. */
+function CountUp({ value, run }) {
+  const [v, setV] = useState(run && !calm() ? 0 : value)
+  useEffect(() => {
+    if (!run || calm()) { setV(value); return undefined }
+    let raf = 0
+    const t0 = performance.now() + 300
+    const tick = (now) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / 1300))
+      setV(value * (1 - (1 - k) ** 4))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [value, run])
+  return <span aria-label={usd0(value)}>{usd0(v)}</span>
 }
 
-/**
- * A number whose digits roll like an odometer, flashing green or red with
- * the way it moved.
- */
-function Odometer({ value, move }) {
-  const str = '$' + Math.max(0, Math.round(value)).toLocaleString('en-US')
-  const chars = str.split('')
+/** "Gold · gram" is a choice in the picker; anywhere else it is just gold. */
+const nameOf = (a) => String(a?.label || a?.sym || '').split(' · ')[0]
+
+function Badge({ asset, size }) {
+  if (asset.id === 'other:real-estate') return <span className="onb-home" style={{ width: size, height: size }} aria-hidden="true"><Icon name="home" size={size * 0.56} /></span>
+  return <span className="onb-logo" style={{ width: size, height: size }} aria-hidden="true"><CoinLogo coinId={asset.id} symbol={asset.sym} image={asset.image || ''} size={size} /></span>
+}
+
+/** Without WebGL the object is drawn flat: the same pieces, the same order. */
+function FlatObject({ layers }) {
   return (
-    <b className={`ocx-odo is-${move}`} aria-label={str}>
-      {chars.map((ch, i) => {
-        const pos = chars.length - i
-        return /\d/.test(ch)
-          ? <OdoDigit key={`d${pos}`} d={Number(ch)} delay={pos * 45} />
-          : <span key={`s${pos}`} className="ocx-odo-sep" aria-hidden="true">{ch}</span>
-      })}
-      <span key={Math.round(value)} className="ocx-odo-flash" aria-hidden="true" />
-    </b>
+    <div className="onb-flat" aria-hidden="true">
+      {layers.map(l => <span key={l.key} style={{ height: Math.max(10, l.h), background: l.look.c, opacity: l.dim ? 0.35 : 1 }} />)}
+    </div>
   )
 }
 
 export default function NativeOnboarding({ onDone }) {
-  const { enabled: bioEnabled, available: bioAvailable, enable: enableBio } = useBiometricLock()
-  const slides = useMemo(() => slidesFor(bioAvailable), [bioAvailable])
+  const { t, lang, setLang } = useLanguage()
+  const { enabled: locked, available: canLock, enable: enableLock } = useBiometricLock()
+  const [driveOk] = useState(() => { try { return isDriveConfigured() } catch { return false } })
+  const [canPin] = useState(canPinWidget)
+  const [draft] = useState(readDraft)
 
   const [step, setStep] = useState(() => {
     try {
-      const saved = parseInt(localStorage.getItem(ONBOARD_STEP_KEY) || '0', 10)
-      // Clamp rather than trust: a stored index past the end would render
-      // slides[undefined] and blank the first screen the user ever sees. The
-      // ceiling is the VISIBLE list, which is one shorter on the web.
-      const max = slidesFor(bioAvailable).length - 1
-      return Number.isFinite(saved) ? Math.min(Math.max(saved, 0), max) : 0
+      const i = parseInt(localStorage.getItem(ONBOARD_STEP_KEY) || '0', 10)
+      return Number.isFinite(i) ? Math.min(Math.max(i, 0), STEPS.length - 1) : 0
     } catch { return 0 }
   })
-  const [dir, setDir] = useState(1)
-  const [bioBusy, setBioBusy] = useState(false)
-  const [bioError, setBioError] = useState('')
-  const [burst, setBurst] = useState(0)
-  const [warp, setWarp] = useState(false)
-  const [paint, setPaint] = useState(null)
-  const [featIdx, setFeatIdx] = useState(0)
-  const [count, setCount] = useState(0)
-  // The lens: 'idle' (assets orbit it), 'pull' (they fly in), 'done'.
-  const [phase, setPhase] = useState('idle')
-  const { theme, setTheme, mode, setMode } = useTheme()
-  const { lang, setLang, t } = useLanguage()
-  const touch = useRef({ x: 0, y: 0, on: false })
-  const [drag, setDrag] = useState(0)
+  const id = STEPS[step]
+  const [rows, setRows] = useState(draft.rows || [])          // { asset, amt } as typed here
+  const [at, setAt] = useState(0)                             // which row is being weighed
+  const [holdings, setHoldings] = useState([])                // already saved: an import or a restore
+  const [restored, setRestored] = useState(!!draft.restored)
+  const [prices, setPrices] = useState(() => api.getCachedPrices([...starterAssets(), ...(draft.rows || []).map(r => r.asset)].map(a => a.id).join(',')) || {})
+  // A source that came back empty must not wipe a price already known.
+  const mergePrices = useCallback(p => setPrices(prev => ({ ...prev, ...Object.fromEntries(Object.entries(p || {}).filter(([, v]) => v?.usd > 0)) })), [])
+  const [focus, setFocus] = useState('')
+  const [fall, setFall] = useState(draft.fall || 15)
+  const [alert, setAlert] = useState(draft.alert || null)     // { target, allowed }
+  const [drive, setDrive] = useState(!!draft.drive)
+  const [sheet, setSheet] = useState('')                      // lang | restore | code | asset | shot
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [heads, setHeads] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const [wallets, setWallets] = useState(null)
+  const [turn, setTurn] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [flat, setFlat] = useState(false)
 
-  const s = slides[Math.min(step, slides.length - 1)]
-  const total = slides.length
-  const th = THEMES.find(x => x.id === theme) || THEMES[0]
-  const themeName = x => t('themeNames')?.[x.id] || x.name
-  const light = mode === 'light'
+  const currency = useMemo(readCurrency, [])
+  const starters = useMemo(() => starterAssets(t, currency), [t, currency])
+  const extras = rows.map(r => r.asset).filter(a => !starters.some(s => assetKey(s) === assetKey(a)))
+  const pieces = useMemo(() => piecesOf(rows, holdings, prices), [rows, holdings, prices])
+  const total = pieces.reduce((s, p) => s + p.value, 0)
+  // A total missing a price is not today's total: no alert is drawn from it.
+  const priced = pieces.length > 0 && pieces.every(p => p.value > 0)
+  const shares = sharesOf(pieces)
+  const row = rows[Math.min(at, rows.length - 1)] || null
+  const max = row ? sliderMax(row.asset, prices) : 1
 
+  useEffect(() => { try { localStorage.setItem(ONBOARD_STEP_KEY, String(step)) } catch {} }, [step])
+  useEffect(() => { writeDraft({ rows, fall, alert, drive, restored }) }, [rows, fall, alert, drive, restored])
+  useEffect(() => { try { track('onboarding_step_view', { step: id }) } catch {} }, [id])
+  useEffect(() => sfx.holdAmbient(), [])
+
+  const loadHoldings = useCallback(() => api.getPortfolio().then(h => { setHoldings(h || []); return h || [] }).catch(() => []), [])
+  useEffect(() => { loadHoldings() }, [loadHoldings])
+
+  // Live prices for the tiles, whatever was picked, and whatever is saved.
+  const ids = [...new Set([...starters, ...rows.map(r => r.asset)].filter(a => !a.valued).map(a => a.id).concat(holdings.map(h => h.coin_id).filter(x => !/^(other|bond):/.test(x))))].join(',')
   useEffect(() => {
-    try { localStorage.setItem(ONBOARD_STEP_KEY, String(step)) } catch {}
-  }, [step])
+    let alive = true
+    api.getPrices(ids).then(p => { if (alive) mergePrices(p) }).catch(() => {})
+    return () => { alive = false }
+  }, [ids, mergePrices])
 
-  // Intro: the assets orbit the lens until it is tapped (or after a few
-  // seconds on its own), then fly in one by one, each landing with a coin
-  // clink, and the figure rolls up like an odometer to the full net worth
-  // with a cash register. Then it holds still: one solid figure.
-  const pullTimers = useRef([])
-  const pull = useCallback(() => {
-    if (phase !== 'idle') return
-    setPhase('pull')
-    try { sfx.haptic(10) } catch {}
-    const T = pullTimers.current
-    MAGNET_ASSETS.forEach((_, i) => T.push(setTimeout(() => {
-      try { sfx.playCoin(i); sfx.haptic(6) } catch {}
-    }, 520 + i * 120)))
-    T.push(setTimeout(() => setCount(MAGNET_TARGET), 300))
-    T.push(setTimeout(() => {
-      setPhase('done')
-      try { sfx.playCashIn(); sfx.haptic([12, 30, 18]) } catch {}
-    }, 1500))
-  }, [phase])
-  useEffect(() => () => pullTimers.current.forEach(clearTimeout), [])
+  // ── moving through it ───────────────────────────────────────────────────
+  const go = useCallback((name) => {
+    setStep(STEPS.indexOf(name)); setTurn(0); setFocus(''); setError(''); setSheet('')
+    if (name === 'weight') setAt(0)
+    try { name === 'reveal' ? sfx.playCashIn() : sfx.playRise(true); sfx.haptic(name === 'reveal' ? [12, 30, 18] : 8) } catch {}
+  }, [])
+  const has = pieces.length > 0
 
-  useEffect(() => {
-    if (s.id !== 'welcome' || phase !== 'idle') return
-    const auto = setTimeout(pull, 4200)
-    return () => clearTimeout(auto)
-  }, [s.id, phase, pull])
-
-  useEffect(() => {
-    if (s.id !== 'welcome') return
-    const iv = setInterval(() => setFeatIdx(i => (i + 1) % FEATURE_KEYS.length), 1400)
-    return () => clearInterval(iv)
-  }, [s.id])
-
-  const goNext = useCallback(() => {
-    if (step < total - 1) { setDir(1); setStep(x => x + 1); try { sfx.playRise(true); sfx.haptic(8) } catch {} }
-  }, [step, total])
-
-  const goPrev = useCallback(() => {
-    if (step > 0) { setDir(-1); setStep(x => x - 1); try { sfx.playRise(false) } catch {} }
-  }, [step])
-
-  const goTo = useCallback((i) => {
-    if (i >= 0 && i < total && i !== step) {
-      setDir(i > step ? 1 : -1)
-      setStep(i)
-      try { sfx.playRise(i > step) } catch {}
-    }
-  }, [step, total])
+  function back() {
+    if (sheet) { setSheet(''); return }
+    if (id === 'weight' && at > 0) { setAt(at - 1); setTurn(x => x - 24); return }
+    const to = { own: 'welcome', weight: 'own', reveal: rows.length ? 'weight' : 'own', line: 'reveal', glass: priced ? 'line' : has ? 'reveal' : 'own', ready: 'glass' }[id]
+    if (to) go(to)
+  }
+  function skip() {
+    try { track('onboarding_skip', { from: id }) } catch {}
+    go(id === 'glass' ? 'ready' : 'glass')
+  }
 
   // The phone's Back button steps back through the story instead of leaving
   // the app from the middle of it. The Android app's Back follows the page's
@@ -200,15 +181,15 @@ export default function NativeOnboarding({ onDone }) {
   // step goes one step back and puts the entry back. On the first step Back
   // works as usual. The entry is taken away again when onboarding closes, so
   // the first Back on the dashboard is not swallowed.
-  const stepRef = useRef(step)
-  stepRef.current = step
-  const goPrevRef = useRef(goPrev)
-  goPrevRef.current = goPrev
+  const stepRef = useRef(0)
+  stepRef.current = sheet ? 1 : step
+  const backRef = useRef(back)
+  backRef.current = back
   useEffect(() => {
     try { window.history.pushState({ ...(window.history.state || {}), wlOnboard: true }, '') } catch { /* no history */ }
     const onPop = () => {
       if (stepRef.current > 0) {
-        goPrevRef.current()
+        backRef.current()
         try { window.history.pushState({ ...(window.history.state || {}), wlOnboard: true }, '') } catch { /* no history */ }
       }
     }
@@ -219,326 +200,371 @@ export default function NativeOnboarding({ onDone }) {
     }
   }, [])
 
-  /** Skip to the last step, so the launch still happens and onboarding is marked done. */
-  const skip = useCallback(() => {
-    try { track('onboarding_skip', { from: slides[step]?.id }) } catch {}
-    goTo(total - 1)
-  }, [goTo, step, total, slides])
-
-  // ── language drum ─────────────────────────────────────────────────────
-  const langIdx = Math.max(0, LANGUAGES.findIndex(l => l.code === lang))
-  function pickLang(code) {
-    if (code === lang) return
-    try { setLang(code) } catch {}
-    try { track('language_changed', { lang: code, source: 'onboarding' }) } catch {}
-    try { sfx.playTick(LANGUAGES.findIndex(l => l.code === code)); sfx.haptic(6) } catch {}
-  }
-  function spinLang(d) {
-    const n = LANGUAGES.length
-    pickLang(LANGUAGES[(langIdx + d + n) % n].code)
-  }
-
-  // Swipe up (or left) for the next scene, down (or right) for the last one.
-  // The language drum takes vertical swipes for itself.
-  const onStart = (x, y) => { touch.current = { x, y, on: true } }
-  const onMove = (x, y) => {
-    if (!touch.current.on || s.isLanguage) return
-    setDrag(Math.max(-90, Math.min(90, (y - touch.current.y) * 0.35)))
-  }
-  const onEnd = (x, y) => {
-    if (!touch.current.on) return
-    touch.current.on = false
-    const dx = x - touch.current.x, dy = y - touch.current.y
-    setDrag(0)
-    if (s.isLanguage && Math.abs(dy) > Math.abs(dx)) {
-      if (Math.abs(dy) > 30) spinLang(dy < 0 ? 1 : -1)
-      return
+  // ── the object ──────────────────────────────────────────────────────────
+  const root = useRef(null), panel = useRef(null), card = useRef(null), canvas = useRef(null), scene = useRef(null)
+  const [room, setRoom] = useState({ w: 390, bottom: 430, card: null })
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!root.current || !panel.current) return
+      const p = panel.current, c = card.current
+      const next = { w: root.current.clientWidth, bottom: p.offsetTop, card: c ? { x: p.offsetLeft + c.offsetLeft, y: p.offsetTop + c.offsetTop - p.scrollTop, w: c.offsetWidth, h: c.offsetHeight } : null }
+      setRoom(r => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
     }
-    const big = Math.abs(dy) > Math.abs(dx) ? dy : dx
-    if (Math.abs(big) > 60) { if (big < 0) goNext(); else goPrev() }
-  }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    ro.observe(root.current); ro.observe(panel.current)
+    return () => ro.disconnect()
+  }, [id])
 
-  useEffect(() => {
-    const h = (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'Enter') goNext()
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') goPrev()
+  const { layers, height } = layersFor(id, { pieces, rows, at: Math.min(at, rows.length - 1), focus, prices, hero: HERO })
+  const target = useMemo(() => {
+    let place
+    if (id === 'ready' && room.card) {
+      const rtl = document.documentElement.dir === 'rtl'
+      place = { x: rtl ? room.card.x + room.card.w - 86 : room.card.x + 86, y: room.card.y + room.card.h * 0.78, scale: room.card.h / 345 }
+    } else {
+      const top = 60, need = id === 'welcome' ? 385 : 330
+      const scale = Math.max(0.4, Math.min(1.2, (room.bottom - top) / need, room.w / 360))
+      const spare = Math.max(0, room.bottom - top - need * scale)
+      place = { x: room.w / 2, y: room.bottom - 88 * scale - spare / 2, scale }
     }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [goNext, goPrev])
-
+    return {
+      ...place, yaw: YAW[id] + turn, drag: dragging, layers, coins: id === 'welcome',
+      plane: { on: id === 'line', y: height * (1 - fall / 100) },
+      glass: { on: locked && (id === 'glass' || id === 'ready'), h: Math.max(height, 40) + 16 },
+      sweep: `${id}${locked}${!!alert}`,
+    }
+  }, [id, room, turn, dragging, layers, height, fall, locked, alert])
+  const latest = useRef(target)
+  latest.current = target
+  useEffect(() => { scene.current?.set(target) }, [target])
   useEffect(() => {
-    try { sfx.startDrone() } catch {}
-    return () => { try { sfx.stopDrone(); sfx.stopCharge() } catch {} }
+    let gone = false
+    import('../onboardScene').then(({ createOnboardScene }) => {
+      if (gone || !canvas.current) return
+      scene.current = createOnboardScene(canvas.current, { coinLooks: COINS, logoUrls: logoSources })
+      scene.current.set(latest.current)
+    }).catch(() => { if (!gone) setFlat(true) })
+    return () => { gone = true; try { scene.current?.stop() } catch {}; scene.current = null }
   }, [])
 
-  // ── look ──────────────────────────────────────────────────────────────
-  function pickMode(m) {
-    try { setMode(m) } catch {}
-    try { sfx.playTick(m === 'light' ? 4 : 0); sfx.haptic(6) } catch {}
-    try { track('mode_changed', { mode: m, source: 'onboarding' }) } catch {}
+  // Turn it with a finger on any step; on the weighing step, pulling up adds.
+  const drag = useRef(null)
+  function dragStart(e) {
+    drag.current = { x: e.clientX, y: e.clientY, turn, pos: row ? positionOf(row.amt, max) : 0 }
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* works without */ }
+    setDragging(true)
   }
-  function pickTheme(x, e) {
-    // The chosen colour floods the screen from the orb that was tapped.
-    const r = e.currentTarget.getBoundingClientRect()
-    setPaint({ x: r.left + r.width / 2, y: r.top + r.height / 2, c: x.swatch, k: Date.now() })
-    try { setTheme(x.id) } catch {}
-    try { sfx.playBloom(THEMES.findIndex(y => y.id === x.id)); sfx.haptic(10) } catch {}
-    try { track('theme_changed', { theme: x.id }) } catch {}
+  function dragMove(e) {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x, dy = d.y - e.clientY
+    setTurn(d.turn + dx * 0.6)
+    if (id === 'weight' && row && (d.pulling || Math.abs(dy) > 10)) { d.pulling = true; setAmount(amountAt(d.pos + dy / 260, max)) }
+  }
+  function dragEnd() { drag.current = null; setDragging(false) }
+
+  // ── picking and weighing ────────────────────────────────────────────────
+  function toggle(asset) {
+    const k = assetKey(asset), on = rows.some(r => assetKey(r.asset) === k)
+    setRows(on ? rows.filter(r => assetKey(r.asset) !== k) : [...rows, { asset, amt: '' }])
+    setTurn(x => x + (on ? -20 : 20))
+    try { on ? sfx.playSelect(0, false) : sfx.playCoin(rows.length % 6); sfx.haptic(on ? 5 : 12) } catch {}
+    if (!on) try { track('welcome_start_pick', { cat: asset.cat, asset_category: asset.category }) } catch {}
+  }
+  function pickFromSheet(asset) {
+    setSheet('')
+    if (!rows.some(r => assetKey(r.asset) === assetKey(asset))) toggle(asset)
+  }
+  function setAmount(v) {
+    const clean = typeof v === 'number' ? (v > 0 ? String(v) : '') : v.replace(',', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')
+    setRows(prev => prev.map(r => (r === prev[Math.min(at, prev.length - 1)] ? { ...r, amt: clean } : r)))
   }
 
-  async function enableBiometric() {
-    if (bioBusy) return
-    setBioBusy(true); setBioError('')
+  async function openShot() {
+    try { const w = await api.ensureWallet(); setWallets([w]); setSheet('shot') } catch { setError(t('obBioSetupError')) }
+  }
+  async function imported() {
+    // Saved by the importer itself; what was typed here stays beside it.
+    const h = await loadHoldings()
+    setSheet('')
+    if (h.length) go('reveal')
+  }
+
+  // ── the first alert ─────────────────────────────────────────────────────
+  // Android asks here, straight after the tap that wants it, and never before.
+  // A "no" costs nothing: the line is saved either way and rings in the app.
+  async function setLine() {
+    if (busy) return
+    setBusy(true)
+    const level = alertLevel(total, fall)
+    try { noteAskShown() } catch {}
+    const allowed = await requestNotifyPermission().catch(() => false)
+    setAlert({ target: level, allowed })
+    setBusy(false)
+    try { sfx.playChime(); sfx.haptic([10, 40, 10]) } catch {}
+    try { track('onboarding_alert_set', { allowed }) } catch {}
+    if (allowed) { setHeads(true); setTimeout(() => setHeads(false), 3200) }
+  }
+
+  // ── the glass ───────────────────────────────────────────────────────────
+  async function seal() {
+    if (busy) return
+    setBusy(true); setError('')
     try {
-      const ok = await enableBio()
-      if (ok) { try { track('biometric_enabled_onboarding') } catch {}; goNext() }
-      else setBioError(t('obBioSetupFailed'))
-    } catch (e) { setBioError(t('obBioSetupError')) }
-    finally { setBioBusy(false) }
+      if (await enableLock()) { try { track('biometric_enabled_onboarding'); sfx.playUnlock(); sfx.haptic([20, 40, 60]) } catch {} }
+      else setError(t('obBioSetupFailed'))
+    } catch { setError(t('obBioSetupError')) }
+    finally { setBusy(false) }
   }
 
-  // ── launch: one tap, then warp ────────────────────────────────────────
-  function launch() {
-    if (warp) return
-    try { sfx.stopDrone(); sfx.playWarp(); sfx.haptic([20, 40, 60]) } catch {}
-    setWarp(true); setBurst(b => b + 1)
-    setTimeout(finish, 1100)
+  // ── bringing one back ───────────────────────────────────────────────────
+  // Google's sign-in leaves the page. Setup is marked done first; on the way
+  // back the app itself finds the backup and restores it.
+  async function restoreFromDrive() {
+    try { track('onboarding_drive_connect', { with_balances: false, restore: true }) } catch {}
+    await finish({ drive: true })
+  }
+  async function restoreFromCode() {
+    if (busy || !code.trim()) return
+    setBusy(true); setError('')
+    try {
+      const { applyBackupCode } = await import('../backupCore')
+      await applyBackupCode(code)
+      setRows([]); setRestored(true); setCode('')
+      const h = await loadHoldings()
+      try { track('onboarding_restore', { method: 'code' }) } catch {}
+      go(h.length ? 'reveal' : 'glass')
+    } catch { setError(t('nbBadCode')) }
+    finally { setBusy(false) }
   }
 
-  function finish() {
+  // ── the end: everything is saved for real ───────────────────────────────
+  async function finish({ drive: toDrive = drive } = {}) {
     // Unlock the screen-effects AudioContext while we are still inside the tap.
-    //
-    // sfx.playWarp() above unlocks a DIFFERENT context — sfx.js has its
-    // own — so without this the one guaranteed gesture of the whole first-run
-    // flow leaves the effects context asleep, and the first-open burst the
-    // dashboard is about to fire arrives silent on a phone at full volume.
-    //
-    // Synchronous on purpose: a held cue is released by the NEXT gesture, and
-    // a listener added during a click never fires for that click.
+    // sfx has its own; without this the first burst on the dashboard is silent.
+    // Synchronous on purpose: it has to happen before the first await.
     try { primeEffectAudio() } catch {}
-    try { localStorage.setItem(ONBOARD_KEY, '1') } catch {}
-    try { localStorage.removeItem(ONBOARD_STEP_KEY) } catch {}
-    try { window.dispatchEvent(new Event('wl-welcome-done')) } catch {}
+    if (busy) return
+    setBusy(true)
+    let backfill = null
+    try {
+      const seeds = rows.filter(r => parseFloat(r.amt) > 0)
+      if (seeds.length) {
+        backfill = (await seedBalances(seeds, prices, 'native_onboarding')).ids
+        writeDraft(null)     // saved: a reload from here must not save them twice
+        trackProfileCreated({ method: 'welcome_balances', source: 'native_onboarding' })
+      }
+      if (alert && !loadProAlerts().some(r => r.kind === 'value_below' && r.target === alert.target)) {
+        saveProAlerts([makeRule({ type: 'goal', kind: 'value_below', target: alert.target }), ...loadProAlerts()])
+      }
+    } catch { /* what could be saved is saved; Home still opens */ }
+    const list = interestsOf(pieces)
+    try {
+      if (list.length) localStorage.setItem('wl_interests', JSON.stringify(list))
+      localStorage.setItem('wl_interests_done', '1')
+      localStorage.setItem('wl_started', '1')
+      localStorage.setItem(ONBOARD_KEY, '1')
+      localStorage.removeItem(ONBOARD_STEP_KEY)
+    } catch {}
+    writeDraft(null)
+    try { track('onboarding_complete', { assets: pieces.length, alert: !!alert, lock: locked, drive: toDrive }) } catch {}
+    try { sfx.playTriumph(); sfx.haptic([20, 40, 60]) } catch {}
+    if (list.length) try { window.dispatchEvent(new CustomEvent(INTERESTS_EVENT, { detail: list })) } catch {}
+    try { window.dispatchEvent(new Event('wl-welcome-done')); window.dispatchEvent(new Event('wl:portfolio-updated')) } catch {}
+    if (backfill?.length) api.backfillCostBasis(backfill).catch(() => {})
     try { onDone?.() } catch {}
+    if (toDrive) { try { (await import('../driveSync')).connect().catch(() => {}) } catch { /* stays on Home */ } }
+    // A restored backup carries the language, theme and settings too, which
+    // the running app only reads when it starts.
+    else if (restored) try { window.location.replace('/dashboard/') } catch {}
   }
 
-  function getThemeIcon(x) {
-    if (x.logo) return <img src={x.logo} alt="" loading="lazy" decoding="async" />
-    if (x.icon && x.icon.length <= 2) return x.icon
-    return <Icon name={x.icon} size={18} style={{ color: '#064e3b' }} />
-  }
-
-  const words = (text, base = 0.15) => String(text).split(' ').map((w, i) => (
-    <span key={`${text}-${i}`} className="ocx-word" style={{ animationDelay: `${base + i * 0.08}s` }}>{w}{' '}</span>
-  ))
-
-  // ── scenes ────────────────────────────────────────────────────────────
-  let scene = null
-  if (s.id === 'welcome') {
-    scene = (
-      <>
-        <div className={`ocx-magnet is-${phase}`}>
-          <span className="ocx-mg-ring" />
-          <span className="ocx-mg-ring ocx-mg-ring2" />
-          <span className="ocx-mg-sweep" />
-          <div className="ocx-mg-orbit" aria-hidden="true">
-            {MAGNET_ASSETS.map((id, i) => {
-              const a = (i / MAGNET_ASSETS.length) * Math.PI * 2
-              const x = Math.round(Math.cos(a) * 130), y = Math.round(Math.sin(a) * 130)
-              return (
-                <span key={id} className="ocx-mg-asset" style={{ '--x': `${x}px`, '--y': `${y}px`, '--d': `${i * 0.12}s` }}>
-                  <span className="ocx-mg-face"><CoinLogo coinId={id} size={40} className="ocx-mg-logo" /></span>
-                </span>
-              )
-            })}
-          </div>
-          {phase !== 'idle' && <span key={phase} className="ocx-mg-shock" />}
-          <button className="ocx-mg-lens" onClick={pull}
-            aria-label={phase === 'idle' ? t('obMagnetAria') : `${t('obPreviewLabel')}, $${Math.round(count).toLocaleString('en-US')}`}>
-            <small>{phase === 'idle' ? t('obMagnetTap') : phase === 'pull' ? t('obMagnetPulling') : t('obPreviewLabel')}</small>
-            <Odometer value={count} move="up" />
-            {phase === 'done'
-              ? <em className="ocx-chg is-up">▲ 2.27%</em>
-              : <em className="ocx-mg-sub">{t('obMagnetKinds')}</em>}
-          </button>
-          {phase === 'done' && (
-            <span className="ocx-mg-sparks" aria-hidden="true">
-              {Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i }} />)}
-            </span>
-          )}
-        </div>
-        <div className="ocx-copy">
-          <div className="ocx-eyebrow">{t('obWelcomeEyebrow')}</div>
-          <h1 className="ocx-title ocx-brand" key={phase === 'done' ? 'one' : 'wl'}>{phase === 'done' ? words(t('obMagnetTitle')) : words('WalletLens')}</h1>
-          <div className="ocx-chips">
-            {FEATURE_KEYS.map((k, i) => (
-              <span key={k} className={`ocx-chip${i === featIdx ? ' on' : ''}`} style={{ animationDelay: `${0.5 + i * 0.1}s` }}>
-                <Icon name={FEATURE_ICONS[k]} size={13} />{t(k)}
-              </span>
-            ))}
-          </div>
-          <p className="ocx-desc">{t('obWelcomeDesc')}</p>
-        </div>
-      </>
-    )
-  } else if (s.isLanguage) {
-    const n = LANGUAGES.length
-    scene = (
-      <>
-        <div className="ocx-copy ocx-top">
-          <div className="ocx-eyebrow">{t('obSecLanguage')}</div>
-        </div>
-        <div className="ocx-drum" role="listbox" aria-label={t('obSecLanguage')}>
-          <span className="ocx-drum-lens" />
-          {LANGUAGES.map((l, i) => {
-            let off = i - langIdx
-            if (off > n / 2) off -= n
-            if (off < -n / 2) off += n
-            const on = off === 0
-            return (
-              <button key={l.code} role="option" aria-selected={on} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}
-                className={`ocx-drum-item${on ? ' on' : ''}`}
-                style={{ transform: `translateY(${off * 74}px) rotateX(${-off * 28}deg) scale(${on ? 1 : 0.78})`, opacity: Math.max(0, 1 - Math.abs(off) * 0.36) }}
-                onClick={() => pickLang(l.code)}>
-                <span className="ocx-hello">{HELLO[l.code] || l.native}</span>
-                <small>{l.flag} {l.native}</small>
-              </button>
-            )
-          })}
-        </div>
-        <div className="ocx-drum-arrows">
-          <button onClick={() => spinLang(-1)} aria-label={t('obLangPrev')}><Icon name="arrow-up" size={18} /></button>
-          <button onClick={() => spinLang(1)} aria-label={t('obLangNext')}><Icon name="arrow-down" size={18} /></button>
-        </div>
-      </>
-    )
-  } else if (s.isTheme) {
-    scene = (
-      <>
-        <div className="ocx-split">
-          <button className={`ocx-half is-dark${!light ? ' on' : ''}`} onClick={() => pickMode('dark')}>
-            <Icon name="moon" size={18} /><span>{t('modeDark')}</span>
-          </button>
-          <button className={`ocx-half is-light${light ? ' on' : ''}`} onClick={() => pickMode('light')}>
-            <Icon name="sun" size={18} /><span>{t('modeLight')}</span>
-          </button>
-        </div>
-        <div className="ocx-look" style={{ '--th': th.swatch }}>
-          <div className={`ocx-preview${light ? ' is-light' : ''}`} key={`${theme}-${mode}`}>
-            <small>{t('obPreviewLabel')}</small>
-            <b>$128,450</b>
-            <div className="ocx-preview-btns"><span className="is-buy">+ {t('buy')}</span><span className="is-sell">− {t('sell')}</span></div>
-          </div>
-          {/* A dial of colours on an arc; it turns so the chosen one sits in the middle. */}
-          <div className="ocx-dial" role="radiogroup" aria-label={t('obThemeTitle')}>
-            <span className="ocx-dial-track" />
-            {THEMES.map((x, i) => {
-              const sel = Math.max(0, THEMES.findIndex(y => y.id === theme))
-              const a = (i - sel) * 26
-              const on = theme === x.id
-              return (
-                <button key={x.id} role="radio" aria-checked={on} aria-label={themeName(x)}
-                  className={`ocx-dot${on ? ' on' : ''}`}
-                  style={{ transform: `rotate(${a}deg) translateY(150px) rotate(${-a}deg) scale(${on ? 1.25 : 0.9})`, opacity: Math.abs(a) > 80 ? 0 : 1 - Math.abs(a) / 160,
-                    '--sw': x.swatch, background: `radial-gradient(circle at 35% 30%, ${x.light}, ${x.swatch})` }}
-                  onClick={(e) => pickTheme(x, e)}>
-                  {getThemeIcon(x)}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        <div className="ocx-copy">
-          <h1 className="ocx-title">{words(t('obThemeTitle'))}</h1>
-          <p className="ocx-desc">{themeName(th)} · {light ? t('modeLight') : t('modeDark')}</p>
-        </div>
-      </>
-    )
-  } else if (s.isSecurity) {
-    scene = (
-      <>
-        <div className={`ocx-print${bioEnabled ? ' is-on' : ''}`}>
-          <svg viewBox="0 0 120 140" aria-hidden="true">
-            {['M60 18c-22 0-40 17-40 39v18', 'M100 75V57c0-22-18-39-40-39', 'M32 98V58c0-15 13-28 28-28s28 13 28 28v12', 'M44 112V58c0-9 7-16 16-16s16 7 16 16v30', 'M60 58v58', 'M88 86v20', 'M20 88c2 10 6 19 12 27', 'M76 100c-1 10-4 19-9 27'].map((d, i) => (
-              <path key={i} d={d} style={{ animationDelay: `${i * 0.12}s` }} />
-            ))}
-          </svg>
-          <span className="ocx-beam" />
-          {bioEnabled && <span className="ocx-ok"><Icon name="check" size={22} /></span>}
-        </div>
-        <div className="ocx-copy">
-          <div className="ocx-eyebrow">{t('obSecurityEyebrow')}</div>
-          <h1 className="ocx-title">{words(t('obSecurityTitle'))}</h1>
-          <p className="ocx-desc">{t('obSecurityDesc')}</p>
-          {/* No "unavailable" branch: slidesFor() drops this slide entirely
-              when App Lock cannot work here, so reaching this point already
-              means it can. */}
-          {bioEnabled
-            ? <div className="ocx-pill is-on"><Icon name="check" size={16} />{t('obBioEnabled')}</div>
-            : <button className="ocx-pill" onClick={enableBiometric} disabled={bioBusy}><Icon name="lock" size={16} />{bioBusy ? t('obSettingUp') : t('obBioEnable')}</button>}
-          {bioError && <div className="ocx-err">{bioError}</div>}
-        </div>
-      </>
-    )
-  } else {
-    scene = (
-      <>
-        <div className="ocx-copy ocx-top">
-          <div className="ocx-eyebrow">{t('obGoEyebrow')}</div>
-          <h1 className="ocx-title">{words(t('obGoTitle'))}</h1>
-          <p className="ocx-desc">{t('obGoDesc')}</p>
-        </div>
-        {/* One tap. It used to be a long press on a ring, which people did
-            not discover and read as a broken button. */}
-        <button className={`no-nav-next ocx-go${warp ? ' is-go' : ''}`} onClick={launch} disabled={warp}>
-          <span>{t('obStart')}</span>
-          <Icon name="arrow-right" size={20} className="ocx-go-arrow" />
-        </button>
-        <div className="ocx-hint">{t('obTapLaunch')}</div>
-      </>
-    )
-  }
+  // ── what the main button does ───────────────────────────────────────────
+  const last = at >= rows.length - 1
+  const main = {
+    welcome: { label: t('nbBegin'), on: () => go('own') },
+    own: rows.length ? { label: t('nbGive'), on: () => go('weight') } : { label: t('nbChoose'), off: true },
+    weight: !last ? { label: t('nbNext')(nameOf(rows[at + 1]?.asset)), on: () => { setAt(at + 1); setTurn(x => x + 24); try { sfx.playTick(at); sfx.haptic(8) } catch {} } }
+      : has ? { label: t('nbTogether'), on: () => go('reveal') } : { label: t('nbAmount'), off: true },
+    reveal: { label: t(priced ? 'nbProtect' : 'nbContinue'), on: () => go(priced ? 'line' : 'glass') },
+    line: alert ? { label: t('nbContinue'), on: () => go('glass') } : { label: t('nbSetLine'), on: setLine },
+    glass: canLock && !locked ? { label: t('nbSeal'), on: seal } : { label: t('nbContinue'), on: () => go('ready') },
+    ready: { label: busy ? t('obSettingUp') : t('nbEnter'), on: () => finish() },
+  }[id]
+  const canSkip = id === 'own' || id === 'weight' || (id === 'line' && !alert) || (id === 'glass' && canLock && !locked)
+  const insight = priced ? insightOf(pieces) : null
+  const level = alert?.target ?? alertLevel(total, fall)
+  const [before, after] = t('nbLineText')('\u0000').split('\u0000')
+  const a = row?.asset
+  const worth = row ? rowValue(row, prices) : 0
 
   return (
-    <div className={`no-container ocx${warp ? ' is-warp' : ''}`}
-      style={{ background: s.bg, '--accent': s.accent, '--glow': s.glow }}
-      onTouchStart={e => onStart(e.touches[0].clientX, e.touches[0].clientY)}
-      onTouchMove={e => onMove(e.touches[0].clientX, e.touches[0].clientY)}
-      onTouchEnd={e => onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY)}
-      onMouseDown={e => { if (e.button === 0) onStart(e.clientX, e.clientY) }}
-      onMouseMove={e => { if (e.buttons === 1) onMove(e.clientX, e.clientY) }}
-      onMouseUp={e => onEnd(e.clientX, e.clientY)}>
+    <div className="onb" ref={root} role="dialog" aria-modal="true" aria-label="WalletLens">
+      <canvas ref={canvas} className="onb-canvas" aria-hidden="true" style={flat ? { display: 'none' } : undefined}
+        onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
+      {flat && id !== 'ready' && <FlatObject layers={layers} />}
 
-      <OnboardFx mode={warp ? 'warp' : s.fx} color={s.isTheme ? th.swatch : s.accent} color2={s.isTheme ? th.light : '#e2e8f0'} burst={burst} shift={drag} />
-      {paint && <span key={paint.k} className="ocx-paint" style={{ left: paint.x, top: paint.y, background: paint.c }} />}
+      <div className="onb-top">
+        {id === 'welcome' ? (
+          <>
+            <b className="onb-brand">WalletLens</b>
+            <button className="onb-quiet" onClick={() => setSheet('lang')} aria-label={t('obSecLanguage')}>{LANGUAGES.find(l => l.code === lang)?.native || 'English'}</button>
+          </>
+        ) : (
+          <>
+            <button className="onb-back" onClick={back} aria-label={t('obBack')}><Icon name="arrow-left" size={22} /></button>
+            {canSkip && <button className="onb-quiet" onClick={skip}>{t('obSkip')}</button>}
+          </>
+        )}
+      </div>
 
-      {/* Story bars: one per scene, the current one fills */}
-      <div className="ocx-top-bar">
-        <div className="ocx-bars" role="tablist" aria-label={t('obStepOf')(step + 1, total)}>
-          {slides.map((_, i) => (
-            <button key={i} role="tab" aria-selected={i === step} aria-label={t('obSlide')(i + 1)} onClick={() => goTo(i)}
-              className={`ocx-bar${i < step ? ' done' : i === step ? ' now' : ''}`}><i /></button>
+      <div className={`onb-panel is-${id}`} ref={panel} key={id}>
+        {id === 'welcome' && (
+          <>
+            <h1 className="onb-h1">{t('nbHello')}</h1>
+            <p className="onb-p">{t('nbHelloSub')}</p>
+          </>
+        )}
+
+        {id === 'own' && (
+          <>
+            <h1 className="onb-h2">{t('nbOwn')}</h1>
+            <div className="onb-tiles">
+              {[...starters, ...extras].map(x => {
+                const on = rows.some(r => assetKey(r.asset) === assetKey(x))
+                return (
+                  <button key={assetKey(x)} className={`onb-tile${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggle(x)}>
+                    <Badge asset={x} size={34} />
+                    <span>{x.cat === 'cash' ? t('catCash') : nameOf(x)}</span>
+                  </button>
+                )
+              })}
+              <button className={`onb-tile is-more${(starters.length + extras.length) % 3 ? '' : ' is-row'}`} onClick={() => setSheet('asset')}>
+                <Icon name="plus" size={22} /><span>{t('nbMore')}</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {id === 'weight' && a && (
+          <>
+            <h1 className="onb-ask"><Badge asset={a} size={28} />
+              {a.cat === 'cash' ? t('nbHowMuchCash')(a.sym) : a.id === 'other:real-estate' ? t('nbHomeWorth') : a.valued ? t('nbWorthOf')(nameOf(a)) : a.cat === 'stock' || a.cat === 'local' ? t('nbShares')(a.label) : t('nbHowMuch')(nameOf(a))}
+            </h1>
+            <label className="onb-amount" style={{ '--n': Math.max(1, row.amt.length) }}>
+              {a.valued && <i>$</i>}
+              <input key={assetKey(a)} type="text" inputMode="decimal" value={row.amt} placeholder="0" onChange={e => setAmount(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} aria-label={`${a.label} ${a.unit}`} autoComplete="off" />
+            </label>
+            <p className="onb-worth">{!(parseFloat(row.amt) > 0) ? t('nbPull') : a.valued ? t('nbEstimate') : worth > 0 ? t('nbAtPrice')(usd0(worth)) : t('nbPriceWait')}</p>
+            <input type="range" className="onb-range" min="0" max="1000" step="1" value={Math.round(positionOf(row.amt, max) * 1000)}
+              onChange={e => setAmount(amountAt(Number(e.target.value) / 1000, max))} aria-label={a.label} aria-valuetext={`${row.amt || 0} ${a.unit}`} />
+            <button className="onb-link" onClick={openShot}>{t('nbShot')}</button>
+          </>
+        )}
+
+        {id === 'reveal' && (
+          <>
+            <h1 className="onb-total">{total > 0 ? <CountUp value={total} run /> : <small>{t('nbNoTotal')}</small>}</h1>
+            <div className="onb-split">
+              {pieces.slice(0, 6).map((p, i) => (
+                <button key={p.key} aria-pressed={focus === p.asset.id} className={focus === p.asset.id ? 'on' : ''} onClick={() => { setFocus(focus === p.asset.id ? '' : p.asset.id); try { sfx.playTick(i); sfx.haptic(6) } catch {} }}>
+                  <Badge asset={p.asset} size={24} /><span>{nameOf(p.asset)}</span>{total > 0 && <b>{shares[i]}%</b>}
+                </button>
+              ))}
+            </div>
+            {total > 0 && !priced && <p className="onb-note">{t('nbPriceWait')}</p>}
+            {insight && <p className="onb-p">{insight.key === 'single' ? t('nbSingle')(nameOf({ label: insight.name })) : insight.key === 'slow' ? t('nbSlow')(insight.pct) : t('nbTop')(nameOf({ label: insight.name }), insight.pct)}</p>}
+          </>
+        )}
+
+        {id === 'line' && (
+          <>
+            <h1 className="onb-h2">{t('nbLine')}</h1>
+            <p className="onb-p">{before}<b className="onb-acc" dir="ltr">{usd0(level)}</b>{after} {hasNativeGoals() && t('nbLineClosed')}</p>
+            <input type="range" className="onb-range is-line" min="5" max="50" step="1" value={fall} onChange={e => { setFall(Number(e.target.value)); setAlert(null) }}
+              aria-label={t('nbLineSlider')} aria-valuetext={`${fall}%`} />
+            <p className="onb-note" role="status">{alert ? t(alert.allowed ? 'nbLineSet' : 'nbLineInApp') : t('nbLineBelow')(fall)}</p>
+          </>
+        )}
+
+        {id === 'glass' && (
+          <>
+            <h1 className="onb-h2">{t(locked ? 'nbSealed' : 'nbGlass')}</h1>
+            <p className="onb-p">{t(canLock ? 'nbGlassSub' : 'nbGlassSubNoLock')}</p>
+            {error && <p className="onb-err" role="alert">{error}</p>}
+            {driveOk && (
+              <button className="onb-switch" role="switch" aria-checked={drive} onClick={() => { setDrive(!drive); try { sfx.haptic(8) } catch {} }}>
+                <DriveMark /><span><b>{t('nbDrive')}</b><small>{t('nbDriveSub')}</small></span><i className={drive ? 'on' : ''} aria-hidden="true" />
+              </button>
+            )}
+          </>
+        )}
+
+        {id === 'ready' && (
+          <>
+            <div className="onb-card" ref={card}>
+              <span>{t('nbMine')}</span><b>{usd0(total)}</b><small>{has ? t('nbPieces')(pieces.length) : t('nbRoom')}</small>
+              <div className="onb-chips">{pieces.slice(0, 5).map(p => <Badge key={p.key} asset={p.asset} size={26} />)}</div>
+            </div>
+            {canPin && <button className="onb-link" onClick={() => { if (pinWidget()) setPinned(true); try { track('onboarding_widget_pin') } catch {} }}>{t(pinned ? 'nbWidgetAsked' : 'nbWidget')}</button>}
+            <h1 className="onb-h1">{t(has ? 'nbYours' : 'nbReady')}</h1>
+            <dl className="onb-sum">
+              <div><dt>{t('nbYourLine')}</dt><dd className={alert ? 'on' : ''}>{alert ? usd0(alert.target) : t('nbNotSet')}</dd></div>
+              {canLock && <div><dt>{t('nbLock')}</dt><dd className={locked ? 'on' : ''}>{t(locked ? 'nbOn' : 'nbOff')}</dd></div>}
+              {driveOk && <div><dt>{t('nbCopy')}</dt><dd className={drive ? 'on' : ''}>{t(drive ? 'nbOn' : 'nbOff')}</dd></div>}
+            </dl>
+          </>
+        )}
+      </div>
+
+      <div className="onb-foot">
+        <button className="onb-main" onClick={main.on} disabled={main.off || busy}>{main.label}</button>
+        {id === 'welcome' && <button className="onb-quiet is-wide" onClick={() => { setError(''); setSheet('restore') }}>{t('nbHaveBackup')}</button>}
+      </div>
+
+      {heads && (
+        <div className="onb-heads" role="status"><b>{t('nbHeads')(usd0(level))}</b><small>{t('nbHeadsSub')}</small></div>
+      )}
+
+      {sheet && sheet !== 'asset' && <div className="onb-scrim" onClick={() => setSheet('')} />}
+      {sheet === 'lang' && (
+        <div className="onb-sheet" role="dialog" aria-modal="true" aria-label={t('obSecLanguage')}>
+          {LANGUAGES.map(l => (
+            <button key={l.code} className={`onb-lang${l.code === lang ? ' on' : ''}`} aria-pressed={l.code === lang} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}
+              onClick={() => { setSheet(''); try { setLang(l.code); track('language_changed', { lang: l.code, source: 'onboarding' }) } catch {} }}>{l.native}</button>
           ))}
         </div>
-        <div className="ocx-top-row">
-          {step > 0 ? <button className="ocx-ghost" onClick={goPrev} aria-label={t('obBack')}><Icon name="arrow-down" size={18} /></button> : <span className="ocx-ghost-ph" />}
-          <span className="ocx-count">{t('obStepOf')(step + 1, total)}</span>
-          {!s.final ? <button className="ocx-skip" onClick={skip}>{t('obSkip')}</button> : <span className="ocx-ghost-ph" />}
+      )}
+      {(sheet === 'restore' || sheet === 'code') && (
+        <div className="onb-sheet" role="dialog" aria-modal="true" aria-label={t('nbBring')}>
+          <h2 className="onb-h2">{t('nbBring')}</h2>
+          {sheet === 'restore' ? (
+            <>
+              {driveOk && <button className="onb-main" onClick={restoreFromDrive} disabled={busy}>{t('nbRestoreDrive')}</button>}
+              <button className={driveOk ? 'onb-second' : 'onb-main'} onClick={() => setSheet('code')}>{t('nbUseCode')}</button>
+            </>
+          ) : (
+            <>
+              <textarea className="onb-code" value={code} onChange={e => setCode(e.target.value)} placeholder={t('nbPaste')} aria-label={t('nbPaste')} rows={4} spellCheck={false} autoComplete="off" dir="ltr" />
+              {error && <p className="onb-err" role="alert">{error}</p>}
+              <button className="onb-main" onClick={restoreFromCode} disabled={busy || !code.trim()}>{busy ? t('obSettingUp') : t('nbRestore')}</button>
+            </>
+          )}
+          <button className="onb-quiet is-wide" onClick={() => setSheet('')}>{t('nbCancel')}</button>
         </div>
-      </div>
-
-      <div className={`no-slide ocx-scene${dir < 0 ? ' from-top' : ''}`} key={step}
-        style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}>
-        {scene}
-      </div>
-
-      {!s.final && (
-        <div className="ocx-next-wrap">
-          <button className="no-nav-next ocx-next" onClick={goNext} aria-label={t('obNext')}>
-            <Icon name="arrow-up" size={22} />
-          </button>
-          <span className="ocx-swipe">{t('obSwipeHint')}</span>
+      )}
+      {sheet === 'shot' && wallets && (
+        <div className="onb-sheet is-tall" role="dialog" aria-modal="true" aria-label={t('nbShot')}>
+          <Suspense fallback={<p className="onb-p">{t('obSettingUp')}</p>}><SmartImport wallets={wallets} defaultMode="screenshot" onImported={imported} /></Suspense>
+          <button className="onb-quiet is-wide" onClick={() => setSheet('')}>{t('nbCancel')}</button>
+        </div>
+      )}
+      {sheet === 'asset' && (
+        <div className="su-vars onb-assets">
+          <AssetSheet cat="crypto" current={null} prices={prices} onPrices={mergePrices} onPick={pickFromSheet} onClose={() => setSheet('')} />
         </div>
       )}
     </div>

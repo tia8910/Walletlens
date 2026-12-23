@@ -7,7 +7,7 @@
    titles, names and numbers; Manrope the text.
    ══════════════════════════════════════════════════════════════════════════ */
 
-.su-screen {
+.su-screen, .su-vars {
   --su-bg: #070b09;
   --su-card: #111a16;
   --su-line: rgba(255, 255, 255, 0.08);
@@ -18,7 +18,8 @@
   --su-glow: rgba(18, 212, 122, 0.35);
   --su-display: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif;
   --su-body: 'Manrope', 'Plus Jakarta Sans', system-ui, sans-serif;
-
+}
+.su-screen {
   position: fixed; inset: 0; z-index: 4000;
   display: flex; flex-direction: column;
   background: var(--su-bg);
@@ -29,7 +30,7 @@
   overflow: hidden;
 }
 /* Arabic keeps the app's Arabic face; the Latin fonts have no Arabic glyphs. */
-html[dir='rtl'] .su-screen {
+html[dir='rtl'] :is(.su-screen, .su-vars) {
   --su-display: 'IBM Plex Sans Arabic', 'Sora', system-ui, sans-serif;
   --su-body: 'IBM Plex Sans Arabic', 'Manrope', system-ui, sans-serif;
 }

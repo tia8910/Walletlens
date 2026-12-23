@@ -2,6 +2,8 @@ package live.walletlens.twa;
 
 import android.Manifest;
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -646,6 +648,40 @@ public class WalletLensBridge {
         Activity a = activity();
         if (a == null) return;
         NotificationHelper.saveAlarmPrefs(a, enabled, sound);
+    }
+
+    /**
+     * Whether the home screen in use lets an app offer its own widget. Some
+     * launchers do not, and Android itself only from 8.0.
+     */
+    @JavascriptInterface
+    public boolean canPinWidget() {
+        Activity a = activity();
+        if (a == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
+        try {
+            AppWidgetManager m = a.getSystemService(AppWidgetManager.class);
+            return m != null && m.isRequestPinAppWidgetSupported();
+        } catch (Throwable e) {
+            Log.w(TAG, "could not check widget pinning: " + e);
+            return false;
+        }
+    }
+
+    /**
+     * Offer the net worth widget for the home screen. Android shows its own
+     * confirmation; nothing is placed unless the user accepts there.
+     */
+    @JavascriptInterface
+    public boolean pinWidget() {
+        Activity a = activity();
+        if (a == null || !canPinWidget()) return false;
+        try {
+            AppWidgetManager m = a.getSystemService(AppWidgetManager.class);
+            return m.requestPinAppWidget(new ComponentName(a, WalletLensWidgetProvider.class), null, null);
+        } catch (Throwable e) {
+            Log.w(TAG, "could not pin the widget: " + e);
+            return false;
+        }
     }
 
     /**
