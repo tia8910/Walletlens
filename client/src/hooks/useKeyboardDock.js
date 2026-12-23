@@ -20,26 +20,36 @@ export const KEYBOARD_FREE = 0.56
 const isField = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/i.test(el.type || '')) || el.isContentEditable)
 
 /** Where to dock, from the window and visual viewport sizes; null for no dock. Pure, for the test. */
-export function dockFor({ full, vvHeight, vvTop = 0, typing, touch }) {
+export function dockFor({ full, vvHeight, vvTop = 0, typing, touch, rest = full }) {
   const shrunk = vvHeight != null && full - vvHeight - vvTop > 120
   if (shrunk) return { height: Math.round(vvHeight), top: Math.round(vvTop) }
+  // The page itself was made shorter for the keyboard: already clear of it.
+  if (rest - full > 120) return null
   if (typing && touch) return { height: Math.round(full * KEYBOARD_FREE), top: 0 }
   return null
 }
 
-export default function useKeyboardDock() {
+/** `onDock` hears true and false as the dock comes and goes, for a screen that lays itself out. */
+export default function useKeyboardDock(onDock) {
   const ref = useRef(null)
   const typing = useRef(false)
   const fitRef = useRef(() => {})
+  const tell = useRef(onDock)
+  tell.current = onDock
 
   useEffect(() => {
     const vv = window.visualViewport
     const touch = !!window.matchMedia?.('(pointer: coarse)').matches
+    let rest = window.innerHeight, wide = window.innerWidth
     const fit = () => {
       const el = ref.current
       if (!el) return
-      const d = dockFor({ full: window.innerHeight, vvHeight: vv?.height, vvTop: vv?.offsetTop, typing: typing.current, touch })
+      // The full height, as last seen without the keyboard; a turned phone starts over.
+      if (window.innerWidth !== wide) { wide = window.innerWidth; rest = window.innerHeight }
+      rest = Math.max(rest, window.innerHeight)
+      const d = dockFor({ rest, full: window.innerHeight, vvHeight: vv?.height, vvTop: vv?.offsetTop, typing: typing.current, touch })
       el.classList.toggle('kb-dock', !!d)
+      tell.current?.(!!d)
       if (d) {
         el.style.setProperty('--kb-vvh', `${d.height}px`)
         el.style.setProperty('--kb-vvt', `${d.top}px`)

@@ -223,6 +223,7 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     // New pieces fall from above and unwind as they land.
     const s = { g, mesh, sides, top, body, mark, base, glow: !!look.glow, text: look.text || '', v: { h: layer.h, y: layer.y + 260, t: layer.twist + 60, o: 0, s: had ? 1 : 0, d: 1 } }
     slabs.set(layer.key, s)
+    lighten(body)
     return s
   }
   function drop(k, s) {
@@ -238,7 +239,7 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     disc.castShadow = true; g.add(disc)
     for (const back of [0, 1]) { const m = mark.stamp(); m.scale.set(23, 23, 1.6); m.position.z = back ? -2 : 2; m.rotation.y = back ? Math.PI : 0; g.add(m) }
     tilt.add(g)
-    return { g, i }
+    return { g, i, disc }
   })
 
   // The alert line, the glass case, drifting gold dust.
@@ -262,10 +263,12 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
   scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ color: '#ffd98a', size: 2, transparent: true, opacity: .5, depthWrite: false })))
 
   // ── Size and quality ────────────────────────────────────────────────────
-  // Full quality first; a phone that cannot keep up steps down, once or
-  // twice, by itself: first shadows and pixels, then more pixels.
+  // Full quality first; a phone that cannot keep up steps down by itself.
+  // Shadows and the second coat of lacquer go first: they cost the most and
+  // are missed the least. Pixels go last and never far, because a blocky
+  // object looks broken while a slightly slower one does not.
   let w = 0, h = 0, level = 0
-  const pixels = () => Math.min(window.devicePixelRatio || 1, [2, 1.25, .85][level])
+  const pixels = () => Math.min(window.devicePixelRatio || 1, [2, 2, 1.6, 1.4][level])
   function resize() {
     const nw = canvas.clientWidth || 390, nh = canvas.clientHeight || 844
     if (nw === w && nh === h) return
@@ -277,14 +280,18 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     camera.updateProjectionMatrix()
   }
   let slow = 0, seen = 0
+  function lighten(body) { if (level > 0 && body.clearcoat) { body.clearcoat = 0; body.needsUpdate = true } }
   function judge(ms) {
-    if (level > 1 || ms > 1000) return
+    if (level > 2 || ms > 1000) return
     seen++
-    if (seen < 12) return              // shaders compile in the first frames
+    if (seen < 25) return              // shaders compile in the first frames
     slow = slow * .9 + ms * .1
-    if (seen > 40 && slow > 42) {
+    if (seen > 60 && slow > 40) {
       level++; seen = 0; slow = 0
       key.castShadow = false
+      for (const S of slabs.values()) lighten(S.body)
+      for (const { disc } of coins) lighten(disc.material)
+      lighten(plinth.material)
       renderer.setPixelRatio(pixels()); renderer.setSize(w, h, false)
     }
   }

@@ -2664,6 +2664,7 @@ export default {
     // Android onboarding: one object, built by hand
     nbHello: 'كل ما تملكه، في قطعة واحدة.',
     nbHelloSub: 'عملات رقمية وأسهم وذهب ونقد ومنزلك. أدرها بإصبعك.',
+    nbSound: 'الصوت',
     nbBegin: 'ابدأ',
     nbHaveBackup: 'لدي نسخة احتياطية',
     nbOwn: 'ماذا تملك؟',
