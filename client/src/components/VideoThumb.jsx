@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { youtubeId } from '../data/academyVideos'
+import { youtubeId } from '../data/youtubeId'
 
 // The video's own thumbnail from YouTube's image server, over the painted
 // scene that stands in for it while it loads or if it cannot. The large one

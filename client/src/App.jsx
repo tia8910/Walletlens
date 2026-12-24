@@ -17,7 +17,6 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const PriceTicker = lazy(() => import('./components/PriceTicker'))
 const SmartMoneyTicker = lazy(() => import('./components/SmartMoneyTicker'))
 import ErrorBoundary from './components/ErrorBoundary'
-import DynamicBackground from './components/DynamicBackground'
 import Logo from './components/Logo'
 import Icon from './components/Icon'
 import BottomNav from './components/BottomNav'
@@ -41,7 +40,6 @@ import { useBiometricLock, BiometricLockScreen } from './components/BiometricLoc
 import { setAppInteractive, startReviewScheduler, featureVisitEnded, noteMoment } from './reviewPrompt'
 import { isInstalledApp, isAndroidApp } from './nativeBridge'
 import { useCanInstall, promptInstall } from './pwaInstall'
-import { applySettings } from './settingsUtils'
 import { initMood } from './moodEngine'
 import { pendingVaultPayload, consumeVaultPayload } from './nativeVault'
 import { inAppShell, seedFromVault } from './nativeShell'
@@ -51,6 +49,7 @@ import { isMsStore, msStoreSkips } from './msStore'
 import ExtensionToolbar from './components/ExtensionToolbar'
 import OfflineNotice from './components/OfflineNotice'
 import NotificationBell from './components/NotificationBell'
+import { prefetchOnIdle } from './idlePrefetch'
 import './v3.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -129,7 +128,12 @@ function StaticHome() {
     return false
   })
   useEffect(() => { if (!fallback) window.location.replace('/') }, [fallback])
-  return fallback ? <EcosystemLanding /> : null
+  // Its own boundary, so StaticHome commits before the lazy page loads. With
+  // only the route-level Suspense above it, the first mount suspends on
+  // EcosystemLanding, React discards the uncommitted state and runs the
+  // initializer again: the retry finds the flag already consumed, sets it,
+  // and replaces the page, which reloads forever.
+  return fallback ? <Suspense fallback={<PageFallback />}><EcosystemLanding /></Suspense> : null
 }
 const FAQ              = lazy(() => import('./pages/FAQ'))
 const Privacy      = lazy(() => import('./pages/Privacy'))
@@ -664,7 +668,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    requestAnimationFrame(() => { applySettings(); initMood() })
+    requestAnimationFrame(() => initMood())
     const _standalone = isInstalledApp()
     if (_standalone) {
       setIsStandalone(true)
@@ -829,43 +833,39 @@ export default function App() {
   // likely navigation is instant. On the landing page we pre-warm all core app
   // pages; from within the app we prefetch the most common next destinations.
   useEffect(() => {
-    const schedule = requestIdleCallback
-      ? (fn, opts) => requestIdleCallback(fn, opts)
-      : (fn, opts) => setTimeout(fn, opts?.timeout ?? 2000)
-    const cancel = requestIdleCallback ? cancelIdleCallback : clearTimeout
-
+    // Guarded and connection-aware: see idlePrefetch.js.
     const path = location.pathname
-    const ids = []
+    let loaders = []
 
     if (path === '/') {
       // Landing: prime all primary app chunks in priority order.
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 3000 }),
-        schedule(() => import('./pages/Transactions'), { timeout: 5000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 7000 }),
-        schedule(() => import('./pages/Blog'),         { timeout: 9000 }),
-        schedule(() => import('./pages/Academy'),      { timeout: 11000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    3000],
+        [() => import('./pages/Transactions'), 5000],
+        [() => import('./pages/Coach'),        7000],
+        [() => import('./pages/Blog'),         9000],
+        [() => import('./pages/Academy'),      11000],
+      ]
     } else if (path === '/dashboard' || isV2Path(path)) {
-      ids.push(
-        schedule(() => import('./pages/Transactions'), { timeout: 2000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 4000 }),
-        schedule(() => import('./pages/Technicals'),   { timeout: 6000 }),
-        schedule(() => import('./pages/Alpha'),        { timeout: 8000 }),
-      )
+      loaders = [
+        [() => import('./pages/Transactions'), 2000],
+        [() => import('./pages/Coach'),        4000],
+        [() => import('./pages/Technicals'),   6000],
+        [() => import('./pages/Alpha'),        8000],
+      ]
     } else if (path === '/transactions') {
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 2000 }),
-        schedule(() => import('./pages/Coach'),        { timeout: 4000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    2000],
+        [() => import('./pages/Coach'),        4000],
+      ]
     } else if (path === '/coach') {
-      ids.push(
-        schedule(() => import('./pages/Dashboard'),    { timeout: 2000 }),
-        schedule(() => import('./pages/Technicals'),   { timeout: 4000 }),
-      )
+      loaders = [
+        [() => import('./pages/Dashboard'),    2000],
+        [() => import('./pages/Technicals'),   4000],
+      ]
     }
 
-    return () => ids.forEach(id => cancel(id))
+    return prefetchOnIdle(loaders)
   }, [location.pathname])
 
   // Fire GA page_view on every SPA route change so every page in the sitemap
@@ -954,7 +954,14 @@ export default function App() {
 
   return (
     <div className="wl-app">
-      <DynamicBackground />
+      {/* No particle canvas here any more. DynamicBackground drew a full-
+          screen particle field on every frame of every app page, at z-index
+          -3 behind <body> — and v2/v3 give body an opaque !important
+          background, so not one of those pixels ever reached the screen
+          (screenshots with the canvas shown and hidden are byte-identical).
+          It still cost a canvas redraw and a composite per frame for as long
+          as the app was open: about a quarter of the main thread on an idle
+          Markets or Settings page under 4x CPU throttling. */}
       <ExtensionToolbar />
       <OfflineNotice />
       <div className="wl-mood-aura" aria-hidden="true" />

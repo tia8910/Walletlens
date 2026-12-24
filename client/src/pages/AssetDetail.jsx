@@ -317,6 +317,8 @@ export default function AssetDetail() {
             {/* No price yet (or none reachable): a dash, not "$0.00" and a green
                 0.00%, which read as the asset having crashed to nothing. */}
             <div className="ac-big">{pNow > 0 ? `$${fmtPrice(pNow)}` : '—'}</div>
+            {/* Holds the 24h line's space, so the chart does not drop when the price lands. */}
+            {!(pNow > 0) && !isRealAsset && <span className="ac-chg is-wait" aria-hidden="true">&nbsp;</span>}
             {pNow > 0 && !isRealAsset && (
               <span className={`ac-chg ${(coin?.change24 || 0) >= 0 ? 'is-up' : 'is-dn'}`}>
                 {(coin?.change24 || 0) >= 0 ? '▲' : '▼'} {Math.abs(coin?.change24 || 0).toFixed(2)}% · 24h
