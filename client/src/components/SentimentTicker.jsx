@@ -155,7 +155,11 @@ export default function SentimentTicker({ holdings = [], totalValue = 0, totalPn
     return () => cancelAnimationFrame(animRef.current)
   }, [tips, isRtl])
 
-  if (mood === null || tips.length === 0) return null
+  // Hold the strip's place while the reading is fetched. It always arrives
+  // (a failed fetch reads as neutral), and it used to push Home down.
+  if (mood === null || tips.length === 0) {
+    return <div className="wl-sentiment" aria-hidden="true" style={{ height: '38px', margin: '0 0 0.75rem' }} />
+  }
 
   const isBullish = mood === 'bullish'
   const isBearish = mood === 'bearish'

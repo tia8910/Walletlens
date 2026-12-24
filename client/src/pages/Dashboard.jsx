@@ -3813,6 +3813,19 @@ export default function Dashboard() {
     setVolatilityLevel(level.level)
     setPulse({ reading, level })
   }, [loaded, enriched, totalValue, isDemo])
+  // Until the live prices land, the card reads the saved quotes the rest of
+  // Home is already drawn with. Waiting for `loaded` dropped it in above the
+  // import buttons, watchlist and news and pushed them all down a screen.
+  // Read-only: nothing goes into the 30-day history from a saved quote.
+  const pulseEarly = useMemo(() => {
+    if (pulse || !enriched.length || totalValue <= 0) return null
+    const reading = pulseReading(enriched, totalValue)
+    if (!(reading.rms > 0)) return null
+    let today = ''
+    try { today = dayKey(Date.now(), -new Date().getTimezoneOffset()) } catch { /* keep '' */ }
+    return { reading, level: pulseLevel(reading.rms, loadPulseHistory(), today) }
+  }, [pulse, enriched, totalValue])
+  const pulseCard = pulse || pulseEarly
 
   // The bottom bar's icons move with the pulse, coloured by the day. Like the
   // screen effects, they stay plain when the numbers are hidden, a demo, or
@@ -4373,7 +4386,7 @@ export default function Dashboard() {
           // An empty portfolio gets one job, adding assets: no headlines or mood until there is something to read them against.
           newsSlot={enriched.length > 0 || isDemo ? <NewsTicker variant="card" /> : null}
           sentimentSlot={enriched.length > 0 || isDemo ? <SentimentTicker holdings={enriched} totalValue={totalValue} totalPnLPct={totalPnLPct} /> : null}
-          pulseSlot={pulse && !isDemo ? <PortfolioPulse reading={pulse.reading} level={pulse.level} swingUsd={todayPnLVal} hidden={hidden} leftOut={unpriced.length} money={cv} /> : null}
+          pulseSlot={pulseCard && !isDemo ? <PortfolioPulse reading={pulseCard.reading} level={pulseCard.level} swingUsd={todayPnLVal} hidden={hidden} leftOut={unpriced.length} money={cv} /> : null}
           soulSub={(() => {
             if (isDemo || !(lang === 'en' || lang === 'ar')) return null
             const base = totalValue - todayPnLVal
@@ -4513,8 +4526,11 @@ export default function Dashboard() {
             // While the first load is in flight, show a lightweight loading
             // line instead of the empty-state CTA — otherwise a returning user
             // with holdings sees a blank flash on slow connections and may
-            // think their data was wiped.
-            if (!loaded) return (
+            // think their data was wiped. Only until the holdings are read from
+            // this device: `loaded` also waits for the price request, and the
+            // line then sat above a list already on screen and moved it when
+            // it went away.
+            if (!loaded && enriched.length === 0) return (
               <div className="dvx-loading-holdings" style={{ padding:'2.5rem 1rem', textAlign:'center', color:'var(--text-sub)', fontSize:'0.9rem' }}>
                 {t('dsLoadingPortfolio')}
               </div>
