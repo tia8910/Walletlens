@@ -5,6 +5,7 @@ import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { visualizer } from 'rollup-plugin-visualizer'
 import blogSplitPlugin from './scripts/blogSplitPlugin.mjs'
+import routeCssPlugin from './scripts/routeCssPlugin.mjs'
 import { execSync } from 'child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -51,9 +52,9 @@ function swVersionPlugin() {
 // on the stylesheet costs one round-trip that the preload scanner starts
 // immediately anyway, and guarantees the first painted frame is styled.
 //
-// If this is ever worth optimising again, the fix is to split the entry CSS
-// per route (so the dashboard blocks on dashboard CSS only), NOT to let the
-// app paint before its stylesheet.
+// What keeps it small is scripts/routeCssPlugin.mjs, which moves rules only a
+// lazily loaded file can use into that file's chunk. Do NOT let the app paint
+// before its stylesheet.
 
 // Which build is this?
 //
@@ -202,6 +203,7 @@ export default defineConfig({
   plugins: [
     react(),
     blogSplitPlugin(__dirname),
+    routeCssPlugin(__dirname),
     swVersionPlugin(),
     pagesWorkerPlugin(),
     ocrAssetsPlugin(),

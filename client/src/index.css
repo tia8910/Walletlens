@@ -11625,9 +11625,6 @@ input, select, textarea, .dvx-input {
 [data-wl-light] .lp-item:hover { background: rgba(var(--g-rgb,16,185,129),0.08); }
 [data-wl-light] .lp-divider { background: rgba(0,0,0,0.07); }
 
-/* cache-bust */
-
-[data-cache-bust="178415073"] { display: none; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 /* The rise: 0 to 0.44s, matching the whistle. */
 @keyframes wl-fw-trail {
