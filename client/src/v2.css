@@ -54,6 +54,10 @@ html.wl-v2 body::before {
   content: '';
   position: fixed;
   inset: 0;
+  /* Undo the base layer's scale(1.4)/blur(43px) pair (index.css), keeping
+     the blur this layer has always had. */
+  transform: none;
+  filter: blur(60px);
   z-index: -4;
   pointer-events: none;
   background:

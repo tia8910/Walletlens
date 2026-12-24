@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync } from
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { visualizer } from 'rollup-plugin-visualizer'
+import blogSplitPlugin from './scripts/blogSplitPlugin.mjs'
 import { execSync } from 'child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -108,6 +109,42 @@ function ocrAssetsPlugin() {
   }
 }
 
+// Preload the visitor's dictionary alongside the entry bundle.
+//
+// Only English ships in the entry (src/i18n.js). Every other dictionary was
+// requested by LanguageProvider after React had mounted, so it queued behind
+// the whole entry graph, and the app drew in English in the meantime. This
+// writes a few lines into <head> that make the same choice initialLanguage()
+// in LanguageContext.jsx makes (a saved, supported wl_lang, else the
+// browser's language by prefix) and add a modulepreload for that chunk. The
+// chunk names are hashed, so the map is filled in from the bundle.
+function langPreloadPlugin() {
+  return {
+    name: 'lang-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html
+        const map = {}
+        for (const chunk of Object.values(ctx.bundle)) {
+          const m = chunk.type === 'chunk' && chunk.facadeModuleId &&
+            chunk.facadeModuleId.replace(/\\/g, '/').match(/\/src\/i18n\/([a-z]{2})\.js$/)
+          if (m && m[1] !== 'en') map[m[1]] = '/' + chunk.fileName
+        }
+        if (!Object.keys(map).length) return html
+        const js = `(function(){try{var m=${JSON.stringify(map)},l=null,s=null;` +
+          `try{s=localStorage.getItem('wl_lang')}catch(e){}` +
+          `if(s==='en'||m[s])l=s;else{var b=(navigator.language||navigator.userLanguage||'').toLowerCase();` +
+          `if(b.indexOf('en')!==0)for(var k in m)if(b.indexOf(k)===0){l=k;break}}` +
+          `if(l&&m[l]){var e=document.createElement('link');e.rel='modulepreload';e.crossOrigin='';e.href=m[l];document.head.appendChild(e)}` +
+          `}catch(e){}})()`
+        return html.replace(/<script type="module"/, `<script>${js}</script>\n    <script type="module"`)
+      },
+    },
+  }
+}
+
 // Bundle the Pages functions into dist/_worker.js, so a zip deploy carries them.
 //
 // Cloudflare compiles functions/ only when the deploy runs through
@@ -164,9 +201,11 @@ function pagesWorkerPlugin() {
 export default defineConfig({
   plugins: [
     react(),
+    blogSplitPlugin(__dirname),
     swVersionPlugin(),
     pagesWorkerPlugin(),
     ocrAssetsPlugin(),
+    langPreloadPlugin(),
     // Bundle visualizer: run `ANALYZE=true npm run build` to generate dist/stats.html
     process.env.ANALYZE && visualizer({
       filename: 'dist/stats.html',
@@ -189,6 +228,10 @@ export default defineConfig({
     // esnext: no transpilation overhead for modern browsers
     target: 'esnext',
     cssCodeSplit: true,
+    // Chunk graph for scripts/prerender.mjs, which uses it to preload each
+    // prerendered route's own page chunk (see routePreloads there). Removed
+    // from dist once read, so it is never deployed.
+    manifest: true,
     chunkSizeWarningLimit: 400,
     reportCompressedSize: process.env.CI === 'true',
     // Skip modulepreload polyfill — all target browsers support native modulepreload
@@ -241,10 +284,10 @@ export default defineConfig({
           if (id.includes('/src/i18n.')) {
             return 'i18n'
           }
-          // blogPosts: 136 KB of inline article content — split so Blog page
-          // JS stays lean and a content-only update re-downloads only this chunk.
-          if (id.includes('/src/data/blogPosts')) {
-            return 'blog-data'
+          // Blog articles: scripts/blogSplitPlugin.mjs gives each article body
+          // its own chunk; this names the small metadata index they share.
+          if (id === '\0virtual:blog-index') {
+            return 'blog-index'
           }
           // Static lookup tables (asset categories, sector colours, ticker lists)
           // that rarely change but are imported by Dashboard.  Caching them
