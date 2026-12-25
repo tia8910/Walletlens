@@ -119,7 +119,7 @@ export default function NativeOnboarding({ onDone }) {
   const [fall, setFall] = useState(draft.fall || 15)
   const [alert, setAlert] = useState(draft.alert || null)     // { target, allowed }
   const [drive, setDrive] = useState(!!draft.drive)
-  const [sheet, setSheet] = useState('')                      // lang | restore | code | asset | shot
+  const [sheet, setSheet] = useState('')                      // restore | code | asset | shot
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -158,6 +158,11 @@ export default function NativeOnboarding({ onDone }) {
     document.addEventListener('visibilitychange', onSight)
     return () => { document.removeEventListener('visibilitychange', onSight); try { sfx.onboarding().stop() } catch {} }
   }, [sound])
+  function pickLang(code) {
+    if (code === lang) return
+    try { setLang(code); track('language_changed', { lang: code, source: 'onboarding' }) } catch {}
+    try { sfx.onboarding().next(LANGUAGES.findIndex(l => l.code === code)); sfx.haptic(8) } catch {}
+  }
   function toggleSound() {
     const on = !sound
     sfx.setEnabled(on); setSound(on)
@@ -440,7 +445,6 @@ export default function NativeOnboarding({ onDone }) {
           <>
             <b className="onb-brand">WalletLens</b>
             <button className="onb-sound" onClick={toggleSound} aria-pressed={sound} aria-label={t('nbSound')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" /><path d={sound ? 'M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11' : 'M16 9.500l5 5M21 9.500l-5 5'} /></svg></button>
-            <button className="onb-quiet" onClick={() => setSheet('lang')} aria-label={t('obSecLanguage')}>{LANGUAGES.find(l => l.code === lang)?.native || 'English'}</button>
           </>
         ) : (
           <>
@@ -456,6 +460,13 @@ export default function NativeOnboarding({ onDone }) {
           <>
             <h1 className="onb-h1">{t('nbHello')}</h1>
             <p className="onb-p">{t('nbHelloSub')}</p>
+            {/* All of them in the open: it starts on the phone's language, but
+                nobody should have to find where to change it. */}
+            <div className="onb-langs" role="radiogroup" aria-label={t('obSecLanguage')}>
+              {LANGUAGES.map(l => (
+                <button key={l.code} role="radio" aria-checked={l.code === lang} lang={l.code} className={l.code === lang ? 'on' : ''} onClick={() => pickLang(l.code)}>{l.native}</button>
+              ))}
+            </div>
           </>
         )}
 
@@ -563,14 +574,6 @@ export default function NativeOnboarding({ onDone }) {
       )}
 
       {sheet && sheet !== 'asset' && <div className="onb-scrim" onClick={() => setSheet('')} />}
-      {sheet === 'lang' && (
-        <div className="onb-sheet" role="dialog" aria-modal="true" aria-label={t('obSecLanguage')}>
-          {LANGUAGES.map(l => (
-            <button key={l.code} className={`onb-lang${l.code === lang ? ' on' : ''}`} aria-pressed={l.code === lang} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}
-              onClick={() => { setSheet(''); try { setLang(l.code); track('language_changed', { lang: l.code, source: 'onboarding' }) } catch {} }}>{l.native}</button>
-          ))}
-        </div>
-      )}
       {(sheet === 'restore' || sheet === 'code') && (
         <div className="onb-sheet" role="dialog" aria-modal="true" aria-label={t('nbBring')}>
           <h2 className="onb-h2">{t('nbBring')}</h2>

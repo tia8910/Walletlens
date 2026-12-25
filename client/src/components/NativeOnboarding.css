@@ -94,6 +94,10 @@ html[dir='rtl'] :is(.onb-h1, .onb-h2, .onb-total, .onb-amount) { letter-spacing:
 .onb-switch i.on { background: #5fe0ae; }
 .onb-switch i.on::after { inset-inline-start: 24px; background: #0b1713; }
 
+.onb-langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px -4px 0; }
+.onb .onb-langs button { min-height: 44px; padding: 0 6px; border-radius: 22px; border: 1px solid #45665a; background: rgba(16, 32, 26, .82); color: #f3f1ea; font-size: 14.5px; font-weight: 500; text-align: center; transition: background .2s, color .2s; }
+.onb .onb-langs button.on { background: #f3f1ea; border-color: #f3f1ea; color: #0b1713; font-weight: 600; }
+
 /* The canvas is behind the panel, so the card is a frame, not a fill. */
 .onb-card { max-width: none; width: calc(100% + 8px); height: 206px; flex: none; box-sizing: border-box; margin: 0 -4px; border-radius: 32px; border: 1px solid #35574a; background: linear-gradient(110deg, rgba(47,92,76,.18), rgba(29,58,48,.6)); padding-inline: 172px 18px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .onb-card > span { font-size: 13px; color: #a9c0b6; }
@@ -123,8 +127,6 @@ html[dir='rtl'] :is(.onb-h1, .onb-h2, .onb-total, .onb-amount) { letter-spacing:
 .onb-sheet .onb-h2 { padding: 0 4px 10px; }
 .onb-sheet.is-tall { background: var(--bg); color: var(--text); }
 .onb-sheet.is-tall .onb-quiet { color: var(--text); }
-.onb-lang { min-height: 54px; border: 0; background: none; color: inherit; font-size: 24px; font-weight: 300; text-align: start; padding: 0 6px; }
-.onb-lang.on { color: #5fe0ae; }
 .onb-code { width: 100%; box-sizing: border-box; border-radius: 20px; border: 1px solid #45665a; background: #0b1713; color: inherit; padding: 14px 16px; font: 14px/1.5 ui-monospace, monospace; resize: none; user-select: text; -webkit-user-select: text; }
 .onb .onb-code { color: #f3f1ea; background: #0b1713; }
 .onb .onb-code::placeholder { color: #a9c0b6; opacity: 1; }

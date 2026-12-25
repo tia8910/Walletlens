@@ -139,6 +139,15 @@ describe('leaving and coming back', () => {
   })
 })
 
+describe('the language', () => {
+  it('is chosen on the first screen, every one of them in view', () => {
+    const welcome = src.slice(src.indexOf("{id === 'welcome' && (\n          <>\n            <h1"), src.indexOf("{id === 'own' && ("))
+    expect(welcome).toMatch(/role="radiogroup" aria-label=\{t\('obSecLanguage'\)\}/)
+    expect(welcome).toMatch(/LANGUAGES\.map\(l =>/)
+    expect(src).toMatch(/setLang\(code\)/)
+  })
+})
+
 describe('only offers what this phone can do', () => {
   it('hides the lock, the Drive copy and the widget where they cannot work', () => {
     expect(src).toMatch(/canLock && !locked \? \{ label: t\('nbSeal'\)/)
