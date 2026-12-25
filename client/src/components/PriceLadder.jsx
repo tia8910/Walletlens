@@ -1,4 +1,5 @@
 import { useLanguage } from '../LanguageContext'
+import { pctOf } from '../smartRead'
 
 /** Where `now` stands along the rungs (0 at the stop, 1 at the last target). Rungs run stop, entry, targets: up for a buy, down for a sell. */
 export function rungAt(rungs, now) {
@@ -15,8 +16,9 @@ export function rungAt(rungs, now) {
 const pc = (x) => (x * 100).toFixed(1) + '%'
 const at = (x) => ({ insetInlineStart: pc(x) })
 
-/** A signal as a ladder: the stop, where it fired, its targets, and today's price on the way between them. */
-export default function PriceLadder({ sig, now, fmt }) {
+/** A signal as a ladder: the stop, where it fired, its targets, and today's price on the way between them.
+    `odds(price)` adds the chance of each level still ahead being touched. */
+export default function PriceLadder({ sig, now, fmt, odds = null }) {
   const { t } = useLanguage()
   const rungs = [sig.stop, sig.entry, ...sig.targets], n = rungs.length - 1
   const stopped = sig.outcome?.status === 'stopped', hit = sig.outcome?.hit || 0
@@ -28,9 +30,10 @@ export default function PriceLadder({ sig, now, fmt }) {
     const reached = i > 1 && hit >= i - 1
     const kind = i === 0 ? 'is-sl' : i === 1 ? 'is-in' : 'is-tp'
     const name = i === 0 ? (stopped ? 'SL ✕' : 'SL') : i === 1 ? t('acEntry') : reached ? `TP${i - 1} ✓` : `TP${i - 1}`
+    const p = odds && !reached && !stopped && i !== 1 ? odds(v) : null
     return (
       <div key={i} className={`ac-lv ${kind}${reached || (i === 0 && stopped) ? ' is-hit' : ''}`} style={at(i / n)}>
-        <small>{name}</small><b>{fmt(v)}</b>
+        <small>{name}</small><b>{fmt(v)}</b>{p != null && <em>{pctOf(p)}</em>}
       </div>
     )
   }

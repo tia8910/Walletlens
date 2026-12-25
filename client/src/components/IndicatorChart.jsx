@@ -9,13 +9,14 @@ import {
   DEFAULT_CHART_PARAMS, CHART_TIMEFRAMES, DEFAULT_TIMEFRAME,
 } from '../chartSignals'
 import { detectPatterns } from '../chartPatterns'
+import { closedCandles, sigmaSeries, touchOdds, barsIn, ODDS_DAYS, SIGNAL_RECORD } from '../smartRead'
 
 // The indicator chart: timeframes, the candlestick chart with the on-device
 // Buy/Sell signals and golden cross, the latest signal's levels, the
 // indicator settings sheet and a full-screen view. The asset page and
 // Technicals (Coach → Analysis) both show this same chart.
 
-function fmtPrice(n) {
+export function fmtPrice(n) {
   const v = Number(n)
   if (!isFinite(v) || v === 0) return '0.00'
   if (Math.abs(v) >= 1) return v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -39,6 +40,7 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
   // Intraday candles exist for exchange-traded crypto (Binance) and for
   // stocks and metals (/api/candles); the rest chart from daily closes.
   const live = api.hasLiveCandles(coinId, symbol) || !!api.candleTicker(coinId)
+  const alwaysOpen = !api.candleTicker(coinId)
   const frames = Object.keys(CHART_TIMEFRAMES).filter(k => live || !INTRADAY.includes(k))
   useEffect(() => { if (!frames.includes(tf)) setTf(DEFAULT_TIMEFRAME) }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -96,6 +98,12 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
   // The live quote can arrive after the candles; until then the last close stands in.
   const pNow = price || cs.at(-1)?.c || 0
   const P = calc?.params || chartParams
+  // The chance of each level being touched, from how far this chart really moves.
+  const sigma = useMemo(() => (cs.length >= 60 ? sigmaSeries(closedCandles(cs, tf)).at(-1) : 0), [cs, tf])
+  const oddsDays = ODDS_DAYS[tf]
+  const levelOdds = sigma > 0 && pNow > 0 ? (v) => touchOdds(sigma, pNow, v, tf, barsIn(oddsDays, tf, alwaysOpen)) : null
+  // The tested record belongs to the default settings only.
+  const record = last && ['fast', 'slow', 'rsi', 'atrMult', 'atrPeriod', 'swing'].every(k => P.signals[k] === DEFAULT_CHART_PARAMS.signals[k]) ? SIGNAL_RECORD[tf]?.[last.side] : null
   const draft = paramsDraft
   const setD = (grp, key, val) => setParamsDraft(d => ({ ...d, [grp]: { ...d[grp], [key]: val } }))
   const toggle = (grp) => {
@@ -169,7 +177,9 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
                 : last.outcome?.status === 'tp' ? (last.outcome.hit === last.targets.length ? t('acSigAllTp') : t('acSigTp')(last.outcome.hit))
                 : t('acSigOpen')}
             </p>
-            <PriceLadder sig={last} now={pNow} fmt={fmtPrice} />
+            <PriceLadder sig={last} now={pNow} fmt={fmtPrice} odds={levelOdds} />
+            {levelOdds && <p className="ac-note">{t('srLadderNote')(oddsDays)}</p>}
+            {record && <p className="ac-note">{t(last.side === 'buy' ? 'srRecordBuy' : 'srRecordSell')(record[0], record[1].toLocaleString())} {record[0] >= 55 ? '' : record[0] >= 48 ? t('srCoinFlip') : t('srWeak')}</p>}
             {calc.stats?.n >= 3 && (
               <p className="ac-note ac-record">{t('acTrackRecord')(calc.stats.n, Math.round(calc.stats.rate * 100), calc.stats.stopped)}</p>
             )}
