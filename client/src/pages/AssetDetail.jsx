@@ -12,7 +12,6 @@ import { useLanguage } from '../LanguageContext'
 import { isV2Active } from '../v2Preview'
 import IndicatorChart from '../components/IndicatorChart'
 import { MoneyFlowCard } from '../components/MoneyFlow'
-import { BybitCard, BybitStockCard } from '../components/BybitOffer'
 import { isStablecoin } from '../stablecoins'
 import { isIntlTicker, sessionOpen } from '../data/markets'
 import RealAssetPanel from '../components/RealAssetPanel'
@@ -287,12 +286,6 @@ export default function AssetDetail() {
   // Smart money flow is an on-chain reading, so crypto only, and not for
   // stablecoins, whose flows are payments rather than positions.
   const showFlow = !!coin?.symbol && !isNonCryptoId(coinId) && !isStablecoin(coinId, coin.symbol)
-  // Stocks, ETFs and metals get Bybit's TradFi offer instead.
-  const tradFiKind = !coin?.symbol ? null
-    : assetClass(coinId) === 'stock' ? 'stocks'
-    : ['gold', 'silver', 'copper', 'platinum'].includes(assetClass(coinId)) ? 'metals'
-    : null
-  const showStockOffer = !!tradFiKind
 
   // ── v2 asset page ───────────────────────────────────────────────────
   const isRealAsset = String(coinId || '').startsWith('other:')
@@ -339,8 +332,6 @@ export default function AssetDetail() {
         {/* A flat or a car has no market chart: its own panel follows instead. */}
         {!isRealAsset && <IndicatorChart coinId={coinId} symbol={coin?.symbol} name={coin?.name} price={price} onLastClose={setLastClose} />}
         {showFlow && <MoneyFlowCard symbol={coin.symbol} />}
-        {showFlow && <BybitCard symbol={coin.symbol} />}
-        {showStockOffer && <BybitStockCard symbol={coin.symbol} kind={tradFiKind} placement={`${tradFiKind}_page`} />}
       </>
     )
   })()
@@ -465,11 +456,9 @@ export default function AssetDetail() {
         </div>
       )}
 
-      {/* Smart money flow (Nansen) and the Bybit offer. The new look already
-          shows both in its hero, under the chart, so only the old look adds them here. */}
+      {/* Smart money flow (Nansen). The new look already shows it in its hero,
+          under the chart, so only the old look adds it here. */}
       {!v2 && showFlow && <MoneyFlowCard symbol={coin.symbol} />}
-      {!v2 && showFlow && <BybitCard symbol={coin.symbol} />}
-      {!v2 && showStockOffer && <BybitStockCard symbol={coin.symbol} kind={tradFiKind} placement={`${tradFiKind}_page`} />}
 
       {/* Whale activity / smart signals */}
       {signals && <WhalePanel s={signals} symbol={coin?.symbol} />}

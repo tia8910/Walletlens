@@ -159,11 +159,13 @@ function studio(renderer) {
  * shows the flat object instead.
  *
  * set({ x, y, scale, yaw, drag, layers, coins, plane:{on,y}, glass:{on,h}, sweep })
- * takes positions in CSS pixels from the canvas's top left corner.
+ * takes positions in CSS pixels from the canvas's top left corner. Optional:
+ * hoops (two gold rings around the object), bare (no base), rest (ms without a
+ * change or a touch after which it stops drawing, to spare the battery).
  */
 export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } = {}) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.25
   renderer.shadowMap.enabled = true
@@ -242,6 +244,14 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     return { g, i, disc }
   })
 
+  // Two fine gold hoops around the object.
+  const hoopM = new THREE.MeshStandardMaterial({ color: '#ffd06a', metalness: .9, roughness: .18, emissive: '#8a5600', emissiveIntensity: .6 })
+  const hoops = [156, 172].map((R, i) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(R, .75 - i * .2, 8, 160), hoopM), g = new THREE.Group()
+    m.rotation.x = Math.PI / 2 + (i ? -.2 : .12); g.add(m); g.visible = false; tilt.add(g)
+    return g
+  })
+
   // The alert line, the glass case, drifting gold dust.
   const plane = new THREE.Group()
   const sheet = new THREE.Mesh(new THREE.BoxGeometry(208, 1, 208), new THREE.MeshBasicMaterial({ color: '#4dffb8', transparent: true, opacity: .22, depthWrite: false }))
@@ -296,11 +306,13 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     }
   }
 
-  const v = { x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
-  let T = null, last = 0, clock = 0, raf = 0, sweep = 9
+  const v = { hp: 0, x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
+  let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false
   function frame(now) {
     raf = requestAnimationFrame(frame)
-    if (!T || document.hidden) { last = 0; return }
+    if (!T || paused || document.hidden) { last = 0; return }
+    // At rest the last picture stays up; a touch or a change starts it again.
+    if (T.rest && now - awake > T.rest && !T.drag) { last = 0; return }
     resize()
     const ms = last ? now - last : 16
     last = now
@@ -312,6 +324,12 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     v.x = e(v.x, T.x, 4.5); v.y = e(v.y, T.y, 4.5); v.s = e(v.s, T.scale, 4.5); v.yaw = e(v.yaw, T.yaw, T.drag ? 30 : 3.2)
     mover.position.set(v.x - w / 2, h / 2 - v.y, 0)
     mover.scale.setScalar(v.s)
+    pool.visible = plinth.visible = plate.visible = !T.bare
+    v.hp = e(v.hp, T.hoops ? 1 : 0, 3)
+    hoops.forEach((g, i) => {
+      g.visible = v.hp > .02; g.position.y = 70; g.scale.setScalar(Math.max(.02, v.hp))
+      g.rotation.set(Math.sin(clock * .3 + i) * .08, clock * (i ? -.2 : .15), Math.cos(clock * .27 + i * 2) * .1)
+    })
     turn.rotation.y = rad(v.yaw + Math.sin(clock * .55) * 8)
     // The light keeps its place over the object, so shadows fall the same anywhere on screen.
     key.target.position.copy(mover.position)
@@ -365,7 +383,10 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
   raf = requestAnimationFrame(frame)
 
   return {
-    set(t) { if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t },
+    /** Draw again from now: something was touched. */
+    wake() { awake = performance.now() },
+    pause(on) { paused = on; if (!on) awake = performance.now() },
+    set(t) { awake = performance.now(); if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t },
     stop() {
       cancelAnimationFrame(raf)
       for (const [k, S] of [...slabs]) drop(k, S)

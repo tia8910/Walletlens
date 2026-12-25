@@ -66,7 +66,7 @@ describe('Home card currency', () => {
   it('shows the portfolio in the picked currency, with every currency and Bitcoin to pick from', () => {
     const home = readFileSync(join(here, 'components/HomeTop.jsx'), 'utf8')
     expect(home).toMatch(/className="nl-cur"/)
-    expect(home).toMatch(/splitMoney\(totalValue, cv\)/)
+    expect(home).toMatch(/splitMoney\(totalValue - fallen, cv\)/)
     expect(home).toMatch(/money\(c\.value, cv\)/)
     const dash = readFileSync(join(here, 'pages/Dashboard.jsx'), 'utf8')
     expect(dash).toMatch(/conv=\{curConv\} currency=\{displayCurrency\} onCurrency=/)

@@ -19,6 +19,7 @@ const SmartMoneyTicker = lazy(() => import('./components/SmartMoneyTicker'))
 import ErrorBoundary from './components/ErrorBoundary'
 import DynamicBackground from './components/DynamicBackground'
 import Logo from './components/Logo'
+import LogoOrb from './components/LogoOrb'
 import Icon from './components/Icon'
 import BottomNav from './components/BottomNav'
 import { V2_PATH, isV2Active, isV2Path, homePath, useV2Class } from './v2Preview'
@@ -52,6 +53,7 @@ import ExtensionToolbar from './components/ExtensionToolbar'
 import OfflineNotice from './components/OfflineNotice'
 import NotificationBell from './components/NotificationBell'
 import './v3.css'
+import './components/homeLux.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -981,7 +983,7 @@ export default function App() {
               aria-label={t('atHome')}
             >
               <span className="wl-logo-scan-ring" aria-hidden="true" />
-              <Logo size={36} animated />
+              {v2 && newLook ? <LogoOrb size={46} /> : <Logo size={36} animated />}
             </button>
             <div className="wl-topbar-brand-text">
               <strong className="wl-topbar-brand-name"><span className="wl-brand-wl">WalletLens</span><span className="wl-live-tld"><span className="wl-live-dot">.</span>live</span></strong>
@@ -1132,8 +1134,6 @@ export default function App() {
       {shellReady && <Suspense fallback={null}><AssistantChat /></Suspense>}
       {/* Every alert is checked here, on any page, and rings full screen. */}
       {shellReady && !isLanding && <Suspense fallback={null}><AlertEngine /><AlarmOverlay /></Suspense>}
-      {/* No Bybit popup: the offer lives only in its cards and strips, where
-          the screen is about crypto, stocks or metals already. */}
 
       {/* Asks permission to notify, in the app's own words, before the browser
           dialog is ever raised. Gated on onboarding being finished so it never

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import HoldingsDrum from './HoldingsDrum'
 import { useLanguage } from '../LanguageContext'
 import { track } from '../analytics'
@@ -9,6 +9,30 @@ import CoinLogo from './CoinLogo'
 import { CurFlag } from './CurrencyPicker'
 import { THEMES } from '../ThemeContext'
 import { isStablecoin } from '../stablecoins'
+import HomeStage from './HomeStage'
+import MinuteCard from './MinuteCard'
+
+// On a phone the top of Home is a stage: the portfolio as a live 3D object
+// with the card's own figures and buttons around it. Wider screens keep the
+// card. Marked on <html> so the header above it wears the same colour.
+const PHONE = '(max-width: 699px)'
+function useStage(on) {
+  const mq = typeof window !== 'undefined' ? window.matchMedia?.(PHONE) : null
+  const [phone, setPhone] = useState(() => !!mq?.matches)
+  useEffect(() => {
+    if (!mq) return undefined
+    const f = () => setPhone(mq.matches)
+    mq.addEventListener?.('change', f)
+    return () => mq.removeEventListener?.('change', f)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const stage = phone && on
+  useEffect(() => {
+    if (!stage) return undefined
+    document.documentElement.setAttribute('data-lux', 'home')
+    return () => document.documentElement.removeAttribute('data-lux')
+  }, [stage])
+  return stage
+}
 
 // Gold and silver as the bars the themes use, rather than a letter tile.
 const METAL = { gold: THEMES.find(t => t.id === 'gold')?.logo, silver: THEMES.find(t => t.id === 'silver')?.logo }
@@ -112,8 +136,8 @@ export function Spark({ values, w = 120, h = 34, className, up: upAs }) {
 /** Worth a watchlist card: a priced asset that moves, not cash or a stablecoin. */
 export const isWatchable = (h) => h?.price > 0 && h.category !== 'fiat' && !/^fiat:/.test(h.coin_id || '') && !isStablecoin(h.coin_id, h.coin_symbol)
 
-export default function HomeTop({ enriched = [], watch = [], totalValue = 0, todayPnL = 0, totalPnLPct = 0, cats = [], wallets = [], walletId = 'all', onWallet, newsSlot, sentimentSlot, pulseSlot, soulSub,
-  onBuy, onSell, onHistory, onImport, onWatchAll, onAsset, conv, currency = 'USD', onCurrency }) {
+export default function HomeTop({ enriched = [], watch = [], totalValue = 0, todayPnL = 0, totalPnLPct = 0, cats = [], wallets = [], walletId = 'all', onWallet, newsSlot, sentimentSlot, soulSub,
+  onBuy, onSell, onHistory, onImport, onWatchAll, onAsset, conv, currency = 'USD', onCurrency, onBackup, isDemo = false }) {
   // Until a rate is known the card stays in dollars rather than mislabel them.
   const cv = conv?.rate ? conv : USD
   const { t } = useLanguage()
@@ -141,7 +165,20 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
     flat: { icon: '☁️', title: t('nlMoodFlat'), sub: why },
   }[mood]
 
-  const [whole, cents] = splitMoney(totalValue, cv)
+  const stage = useStage(enriched.some(h => h.value > 0))
+  const acts = useRef(null)
+  // While the hero's buttons are on screen the chat bubble keeps clear of them.
+  useEffect(() => {
+    const root = document.documentElement
+    if (!stage || !acts.current || typeof IntersectionObserver === 'undefined') return undefined
+    const eye = new IntersectionObserver(([x]) => root.toggleAttribute('data-lux-top', x.isIntersecting), { rootMargin: '-110px 0px 0px' })
+    eye.observe(acts.current)
+    return () => { eye.disconnect(); root.removeAttribute('data-lux-top') }
+  }, [stage])
+  const [flat, setFlat] = useState(false)          // no 3D on this phone
+  const [fall, setFall] = useState(null)           // { crypto: 30 }: the object after a bad month
+  const fallen = fall ? enriched.reduce((s, h) => s + (h.value || 0) * (/^stock:/.test(h.coin_id) ? fall.stock || 0 : /^(fiat|metal|other|bond):/.test(h.coin_id) || isStablecoin(h.coin_id, h.coin_symbol) ? 0 : fall.crypto || 0) / 100, 0) : 0
+  const [whole, cents] = splitMoney(totalValue - fallen, cv)
   // Which wallet the card is showing. One wallet: its name. Several: the one
   // picked, or "All wallets".
   const walletName = walletId === 'all'
@@ -149,13 +186,17 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
     : wallets.find(w => String(w.id) === String(walletId))?.name || t('dsAllWallets')
   const imp = (kind) => { track('home_import', { kind }); onImport?.(kind) }
 
+  const bannerEl = (
+    <div className={`nl-banner nl-banner-${mood}`}>
+      <span className="nl-banner-ic" aria-hidden="true">{banner.icon}</span>
+      <div><b>{banner.title}</b>{banner.sub && <small>{banner.sub}</small>}</div>
+      {mood === 'big' && <span className="nl-confetti" aria-hidden="true" />}
+    </div>
+  )
+
   return (
-    <div className={`nl-home nl-mood-${mood}`}>
-      <div className={`nl-banner nl-banner-${mood}`}>
-        <span className="nl-banner-ic" aria-hidden="true">{banner.icon}</span>
-        <div><b>{banner.title}</b>{banner.sub && <small>{banner.sub}</small>}</div>
-        {mood === 'big' && <span className="nl-confetti" aria-hidden="true" />}
-      </div>
+    <div className={`nl-home nl-mood-${mood}${stage ? ' is-stage' : ''}${flat ? ' is-flat' : ''}`}>
+      {!stage && bannerEl}
 
       <section className="nl-hero">
         <i className="nl-hero-mark" aria-hidden="true" />
@@ -184,11 +225,15 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
             </button>
           )}
           </div>
-          <small>{t('nlTotal')}</small>
-          <div className="nl-hero-value">{priv(whole)}<span>{priv(cents)}</span></div>
-          <div className={`nl-hero-day ${todayPnL >= 0 ? 'up' : 'down'}`}>
+          <small>{fall ? t('mnIf')(t(fall.stock ? 'catStocks' : 'catCrypto'), fall.stock || fall.crypto) : t('nlTotal')}</small>
+          <div className="nl-hero-value" style={stage ? { '--n': (whole + cents).length } : undefined}>{priv(whole)}<span>{priv(cents)}</span></div>
+          {fall ? (
+            <div className="nl-hero-day down"><b>▼ {priv(money(fallen, cv))}</b> <button type="button" className="hs-back" onClick={() => setFall(null)}>{t('mnBackToday')}</button></div>
+          ) : <div className={`nl-hero-day ${todayPnL >= 0 ? 'up' : 'down'}`}>
             <b>{todayPnL >= 0 ? '▲' : '▼'} {priv(money(Math.abs(todayPnL), cv))}</b> {t('nlToday')(`${Math.abs(dayPct).toFixed(2)}%`)}
           </div>
+          }
+          {stage && bannerEl}
           {/* What the total is made of: one line per category, so "how much is
               in crypto" is answered on the card instead of three taps away. */}
           {cats.length > 1 && (
@@ -202,7 +247,7 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
               ))}
             </ul>
           )}
-          <div className="nl-hero-actions">
+          <div className="nl-hero-actions" ref={acts}>
             <button type="button" className="nl-btn-buy" onClick={onBuy}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t('buy')}
             </button>
@@ -214,10 +259,12 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
             </button>
           </div>
         </div>
+        {stage && !flat && <HomeStage enriched={enriched} fall={fall} label={t('mnObject')} onFail={() => setFlat(true)} />}
         {enriched.length > 0 && <HoldingsDrum holdings={enriched} label={t('nlHoldings')} onAsset={onAsset} priceOf={(h) => (h.price > 0 ? price(h.price, cv) : '')} />}
       </section>
 
-      {pulseSlot}
+      {stage && !isDemo && <MinuteCard enriched={enriched} money={v => priv(price(v, cv))} price={v => price(v, cv)} crash={fall} onBackup={onBackup}
+        onCrash={f => { setFall(f); if (f) try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* stays put */ } }} />}
 
       {sentimentSlot && <div className="nl-sentiment">{sentimentSlot}</div>}
 
