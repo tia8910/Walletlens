@@ -10,7 +10,7 @@
 // get the actual content. React still mounts normally and replaces #root on
 // load, so users get the full interactive app.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { POSTS, relatedPosts } from '../src/data/blogPosts.js'
@@ -24,6 +24,7 @@ import { AR_POSTS } from '../src/data/arabicBlog.js'
 import { buildLandings, LANDING_ROUTES } from './landings/build.mjs'
 import { publishedVideos } from '../src/data/academyVideos.js'
 import { videoHub, llmsVideoSection } from './videoSeo.mjs'
+import { BODY_MAP_PATH } from './blogSplitPlugin.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '..', 'dist')
@@ -33,6 +34,15 @@ const OG_IMAGE = `${ORIGIN}/og-image.png`
 const TODAY = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
 
 const template = readFileSync(resolve(DIST, 'index.html'), 'utf8')
+
+// Each article's body is its own chunk (scripts/blogSplitPlugin.mjs). Its
+// page names that chunk up front, so the body downloads alongside the app
+// bundle instead of after the Blog page has mounted and asked for it.
+let BLOG_BODIES = {}
+try { BLOG_BODIES = JSON.parse(readFileSync(resolve(__dirname, '..', BODY_MAP_PATH), 'utf8')) } catch { /* prerender run without a build: no preloads */ }
+const bodyPreload = (html, slug) => BLOG_BODIES[slug]
+  ? html.replace('</head>', () => `  <link rel="modulepreload" crossorigin href="${BLOG_BODIES[slug]}" />\n  </head>`)
+  : html
 
 // ── helpers ────────────────────────────────────────────────────────────────
 const esc = (s = '') => String(s)
@@ -318,7 +328,67 @@ function howToJsonLd(name, steps) {
   }
 }
 
+// ── Route chunk preloads ────────────────────────────────────────────────────
+// Every page component is a lazy() import in App.jsx, so the HTML only names
+// the entry graph. The page's own chunk is discovered after the entry has
+// downloaded, parsed and rendered — a full extra round of downloads before the
+// page can paint. On a cold /dashboard over slow 4G that was ~3 s between the
+// first paint (the shell) and the dashboard itself, most of it spent waiting
+// for Dashboard-*.js and the chunks it statically imports (recharts included)
+// to even start.
+//
+// So each prerendered route modulepreloads its own page chunk and that chunk's
+// static imports, and preloads its CSS, right next to the entry's. Vite's
+// runtime sees the modulepreload links and does not fetch twice.
+//
+// The route → page mapping is read from App.jsx itself (lazy() declarations
+// and <Route path element>), so a new route needs no edit here.
+const routePreloads = (() => {
+  const manifestPath = resolve(DIST, '.vite', 'manifest.json')
+  if (!existsSync(manifestPath)) return () => ''
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  // Read once, then dropped from the deploy: nothing at runtime needs it.
+  rmSync(resolve(DIST, '.vite'), { recursive: true, force: true })
+  const entry = manifest['index.html']
+  if (!entry) return () => ''
+  const app = readFileSync(resolve(__dirname, '..', 'src', 'App.jsx'), 'utf8')
+  const lazyFile = {}
+  for (const m of app.matchAll(/const\s+(\w+)\s*=\s*lazy\(\s*\(\)\s*=>\s*import\(\s*['"]\.\/([^'"]+)['"]\s*\)\s*\)/g)) {
+    const base = 'src/' + m[2]
+    const key = [base, base + '.jsx', base + '.js'].find(k => manifest[k])
+    if (key) lazyFile[m[1]] = key
+  }
+  const routes = []
+  for (const m of app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<(\w+)\s*\/>\}/g)) {
+    if (!lazyFile[m[2]] || routes.some(r => r.path === m[1])) continue
+    const re = new RegExp('^' + m[1].replace(/:[^/]+/g, '[^/]+') + '/?$')
+    routes.push({ path: m[1], re, key: lazyFile[m[2]] })
+  }
+  const already = new Set(['index.html', ...(entry.imports || [])])
+  return (routePath) => {
+    const route = routes.find(r => r.re.test(routePath))
+    if (!route) return ''
+    const keys = [route.key]
+    for (let i = 0; i < keys.length; i++) {
+      for (const k of manifest[keys[i]].imports || []) {
+        if (!already.has(k) && !keys.includes(k)) keys.push(k)
+      }
+    }
+    const css = [...new Set(keys.flatMap(k => manifest[k].css || []))]
+      .filter(f => !(entry.css || []).includes(f))
+    return [
+      ...keys.map(k => `  <link rel="modulepreload" crossorigin href="/${manifest[k].file}">`),
+      ...css.map(f => `  <link rel="preload" as="style" crossorigin href="/${f}">`),
+    ].join('\n')
+  }
+})()
+
 function write(routePath, html) {
+  // Only pages that boot the SPA (the static tour pages do not).
+  if (html.includes('<script type="module" crossorigin src="/assets/')) {
+    const links = routePreloads(routePath)
+    if (links) html = html.replace('</head>', () => `${links}\n</head>`)
+  }
   const dir = routePath === '/' ? DIST : resolve(DIST, routePath.replace(/^\//, ''))
   mkdirSync(dir, { recursive: true })
   writeFileSync(resolve(dir, 'index.html'), html, 'utf8')
@@ -472,11 +542,22 @@ ${ecoFaq.html}
 <p><a href="/dashboard">Open the free net worth tracker &rarr;</a> &middot; <a href="/zakat-calculator">Zakat calculator</a> &middot; <a href="/rebalancing-calculator">Rebalancing calculator</a> &middot; <a href="/privacy">Privacy</a></p>
 `
 
+// dist/index.html is, in production, almost never the home page: the Pages
+// worker answers "/" with the static tour, so this file is what the SPA
+// fallback (`/* /index.html 200` in _redirects) hands to every deep link
+// without a prerendered shell of its own, /asset/<id> included. Whatever it
+// fetches, every one of those app loads fetches too.
+//
+// So no hero preload (that image belongs to Landing.jsx, which "/" never
+// renders: StaticHome falls back to EcosystemPage) and no <img> in the
+// crawlable block. Together they were ~133 KB of landing-page screenshots,
+// one of them at fetchpriority=high, competing with the app's own JS on
+// every fallback route. The text stays for crawlers.
 write('/', buildPage({
   path: '/',
   title: 'WalletLens — Private Investment Management App',
   description: 'Manage crypto, stocks, gold, cash and property in one private portfolio, with buy and sell signals, risk scans, alerts and AI analysis. Free, no account. Web, Android, Windows, Chrome.',
-  bodyHtml: ecoBody + homeBody,
+  bodyHtml: (ecoBody + homeBody).replace(/<p><img\b[^>]*><\/p>\s*|<img\b[^>]*>/g, ''),
   jsonLd: [
     // WebApplication + Organization are emitted once site-wide from the global
     // JSON-LD in index.html (single canonical instance, one aggregateRating).
@@ -485,7 +566,6 @@ write('/', buildPage({
     // matched nothing rendered, which is the mismatch Google penalises.
     ecoFaq.jsonLd,
   ],
-  heroImage: true,
 }))
 
 // ── Free Net Worth Tracker (comparison landing) ──────────────────────────────
@@ -1787,7 +1867,7 @@ ${relatedPosts(p.slug, 3).map(r => `      <li><a href="/blog/${r.slug}">${esc(r.
     },
   ]
   const hasAr = AR_POSTS.some(a => a.slug === p.slug)
-  write('/blog/' + p.slug, buildPage({
+  write('/blog/' + p.slug, bodyPreload(buildPage({
     path: '/blog/' + p.slug,
     title: brandTitle(p.seoTitle || p.title),
     description: p.summary,
@@ -1797,7 +1877,7 @@ ${relatedPosts(p.slug, 3).map(r => `      <li><a href="/blog/${r.slug}">${esc(r.
     published: iso,
     modified: iso,
     alternates: hasAr ? hreflangPair('/blog/' + p.slug, '/ar/blog/' + p.slug) : undefined,
-  }))
+  }), p.slug))
 }
 
 // Arabic blog articles (/ar/blog/:slug) — net-worth guides translated to Arabic.

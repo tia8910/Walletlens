@@ -54,6 +54,10 @@ html.wl-v2 body::before {
   content: '';
   position: fixed;
   inset: 0;
+  /* Undo the base layer's scale(1.4)/blur(43px) pair (index.css), keeping
+     the blur this layer has always had. */
+  transform: none;
+  filter: blur(60px);
   z-index: -4;
   pointer-events: none;
   background:
@@ -715,6 +719,7 @@ html.wl-v2 .ac-name small { font-size: 0.72rem; color: var(--text-sub); }
 html.wl-v2 .ac-price { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem; padding: 0 0.2rem; }
 html.wl-v2 .ac-big { font-size: clamp(1.9rem, 8vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--text); font-variant-numeric: tabular-nums; }
 html.wl-v2 .ac-chg { display: inline-block; margin-top: 0.45rem; font-size: 0.74rem; font-weight: 800; padding: 0.25rem 0.6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
+html.wl-v2 .ac-chg.is-wait { visibility: hidden; }
 html.wl-v2 .ac-chg.is-up { color: var(--sc-up); background: color-mix(in srgb, var(--sc-up) 15%, transparent); }
 html.wl-v2 .ac-chg.is-dn { color: var(--sc-dn); background: color-mix(in srgb, var(--sc-dn) 15%, transparent); }
 html.wl-v2 .ac-hold { text-align: end; display: flex; flex-direction: column; font-size: 0.68rem; color: var(--text-sub); font-variant-numeric: tabular-nums; }
@@ -826,7 +831,7 @@ html.wl-v2 .sc-k1 { background: var(--sc-e1); } html.wl-v2 .sc-k2 { background: 
 html.wl-v2 .sc-t-up { color: var(--sc-up) !important; } html.wl-v2 .sc-t-dn { color: var(--sc-dn) !important; }
 html.wl-v2 .sc-svg { display: block; max-width: 100%; height: auto; border-radius: 14px; background: rgba(0,0,0,0.16); touch-action: pan-y; }
 html.wl-v2[data-wl-light] .sc-svg { background: #fbfcfc; }
-html.wl-v2 .sc-empty { padding: 3.5rem 1rem; text-align: center; color: var(--text-sub); font-size: 0.85rem; }
+html.wl-v2 .sc-empty { display: grid; place-content: center; box-sizing: border-box; padding: 3.5rem 1rem; text-align: center; color: var(--text-sub); font-size: 0.85rem; }
 html.wl-v2 .sc-grid { stroke: var(--sc-grid); }
 html.wl-v2 .sc-axis { fill: var(--sc-axis); font-size: 9px; font-family: 'DM Mono', ui-monospace, monospace; }
 html.wl-v2 .sc-up line { stroke: var(--sc-up); } html.wl-v2 .sc-up rect { fill: var(--sc-up); }
@@ -890,6 +895,8 @@ html.wl-v2 .sc-rsi-label .sc-t-up { fill: var(--sc-up); } html.wl-v2 .sc-rsi-lab
 
 /* signal card */
 html.wl-v2 .ac-sig { padding: 0.8rem 0.85rem; display: flex; flex-direction: column; gap: 0.6rem; }
+/* The signals panel's usual height, held while the candles load. */
+html.wl-v2 .ac-sig.is-wait { min-height: 18.6rem; }
 html.wl-v2 .ac-sig-top { display: flex; align-items: center; gap: 0.5rem; }
 html.wl-v2 .ac-sig-top b { flex: 1; font-size: 0.86rem; color: var(--text); }
 html.wl-v2 .ac-sig-top small { font-size: 0.7rem; color: var(--text-sub); font-variant-numeric: tabular-nums; }

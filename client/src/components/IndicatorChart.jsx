@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { track } from '../analytics'
 import { useLanguage } from '../LanguageContext'
-import SignalChart from './SignalChart'
+import SignalChart, { chartBoxHeight } from './SignalChart'
 import {
   computeChartSignals, loadChartParams, saveChartParams, normalizeParams,
   DEFAULT_CHART_PARAMS, CHART_TIMEFRAMES, DEFAULT_TIMEFRAME,
@@ -126,13 +126,20 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
     </div>
   )
 
+  // Until the candles arrive, hold the space they will take. The box stays when
+  // a load comes back empty, because the live price triggers a second load.
+  // Fiat, bonds and real assets have no market chart to wait for.
+  const reserve = !/^(fiat|bond|other):/.test(coinId || '')
+  const emptyBox = (height) => (reserve ? { minHeight: chartBoxHeight(height) } : undefined)
+  const waiting = reserve && candleData.loading && !cs.length
+
   const chart = (height) => (
     candleData.loading && !cs.length
-      ? <div className="sc-empty">{t('tkFetching')}</div>
+      ? <div className="sc-empty" style={emptyBox(height)}>{t('tkFetching')}</div>
       : cs.length
         ? <SignalChart candles={cs} visible={candleData.visible} calc={chartCalc} closeOnly={candleData.closeOnly} height={height}
             ariaLabel={`${name || symbol || ''} price chart with indicators`} />
-        : <div className="sc-empty">{t('adNoChartData')}</div>
+        : <div className="sc-empty" style={emptyBox(height)}>{t('adNoChartData')}</div>
   )
 
   const chips = (
@@ -162,6 +169,7 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
         {candleData.closeOnly && cs.length > 0 && <p className="ac-note">{t('acCloseOnly')}</p>}
       </div>
 
+      {waiting && (P.signals.on || P.cross.on) && <div className="ac-sig is-wait" aria-hidden="true" />}
       {calc && (P.signals.on || P.cross.on) && (
         <div className="ac-sig">
           {P.signals.on && (last ? (

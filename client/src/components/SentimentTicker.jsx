@@ -3,6 +3,7 @@ import Icon from './Icon'
 import { useLanguage } from '../LanguageContext'
 import { moodReading } from '../sentiment'
 import { dataUrl } from '../apiHosts.js'
+import { loadMarketSnapshot } from '../marketSnapshot.js'
 
 // Scoring and the market read live in ../sentiment, pure and tested. This file
 // only fetches and renders — the rule that decides what to call the market is
@@ -13,7 +14,7 @@ async function fetchMood() {
     fetch(`${dataUrl('news.json')}?t=${bust}`).then(r => r.ok ? r.json() : null).then(j => j?.articles || []).catch(() => []),
     // Prices decide the label, so this is the one that matters. Failing to
     // load it falls back to headlines rather than showing nothing.
-    fetch(`${dataUrl('market.json')}?t=${bust}`).then(r => r.ok ? r.json() : null).then(j => j?.coins || []).catch(() => []),
+    loadMarketSnapshot().then(j => j?.coins || []),
   ])
   return moodReading({ articles, coins })
 }
@@ -154,7 +155,11 @@ export default function SentimentTicker({ holdings = [], totalValue = 0, totalPn
     return () => cancelAnimationFrame(animRef.current)
   }, [tips, isRtl])
 
-  if (mood === null || tips.length === 0) return null
+  // Hold the strip's place while the reading is fetched. It always arrives
+  // (a failed fetch reads as neutral), and it used to push Home down.
+  if (mood === null || tips.length === 0) {
+    return <div className="wl-sentiment" aria-hidden="true" style={{ height: '38px', margin: '0 0 0.75rem' }} />
+  }
 
   const isBullish = mood === 'bullish'
   const isBearish = mood === 'bearish'
