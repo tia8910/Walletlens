@@ -1,3 +1,4 @@
+import { lookOfAsset } from './PageSet'
 import { useEffect, useMemo, useState } from 'react'
 import Icon from './Icon'
 import { useLanguage } from '../LanguageContext'
@@ -107,7 +108,7 @@ export default function NlHoldings({
             const sym = h.coin_symbol?.toUpperCase() || ''
             const showsDay = !(sort === 'pnl_pct' || sort === 'invested')
             return (
-              <div key={h.coin_id} className="nl-hrow">
+              <div key={h.coin_id} className="nl-hrow" style={{ '--c': lookOfAsset(h).c }}>
               {/* The row and its actions button sit side by side: a button
                   inside a role="button" row is a control within a control,
                   which screen readers cannot reach. */}

@@ -54,6 +54,7 @@ import OfflineNotice from './components/OfflineNotice'
 import NotificationBell from './components/NotificationBell'
 import './v3.css'
 import './components/homeLux.css'
+import './alive.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
 

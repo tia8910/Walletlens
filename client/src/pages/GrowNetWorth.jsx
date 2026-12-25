@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { track } from '../analytics'
 import { noteFeatureUse } from '../featureUse'
-import Icon from '../components/Icon'
+import PageSet from '../components/PageSet'
+import { useLanguage } from '../LanguageContext'
 
 const GrowthPlan = lazy(() => import('../components/GrowthPlan'))
 
@@ -11,6 +12,7 @@ const GrowthPlan = lazy(() => import('../components/GrowthPlan'))
 // its own page, its own scroll, and the browser/device back button for free.
 export default function GrowNetWorth() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   // Goals can deep-link a specific target, e.g. /grow?goal=50000&name=House
   const [params] = useSearchParams()
   const goalParam = Number(params.get('goal')) || null
@@ -53,26 +55,22 @@ export default function GrowNetWorth() {
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/coach'))
 
-  return (
-    <div className="gnw-page">
-      <div className="gnw-header">
-        <button className="back-btn" onClick={back}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-          Back
-        </button>
-        <h1 className="gnw-title">
-          <Icon name="trend-up" size={17} /> {goalName ? `Reaching “${goalName}”` : 'Grow My Net Worth'}
-        </h1>
-      </div>
+  // The page's own top. The projection fills it once there is one, and the
+  // object in it stands taller the more it is likely to grow.
+  const top = (children = null, tall) => (
+    <PageSet page="grow" onBack={back} title={goalName ? `Reaching “${goalName}”` : t('nlGrow')} enriched={enriched} tall={tall}>{children}</PageSet>
+  )
 
+  return (
+    <div className="gnw-page av av-grow">
       {!loaded ? (
-        <p className="gnw-msg">Loading your portfolio…</p>
+        <>{top()}<p className="gnw-msg">Loading your portfolio…</p></>
       ) : !enriched.length ? (
-        <p className="gnw-msg">Add some holdings first — then we can simulate how your net worth could grow.</p>
+        <>{top()}<p className="gnw-msg">Add some holdings first — then we can simulate how your net worth could grow.</p></>
       ) : (
-        <Suspense fallback={<p className="gnw-msg">Loading engine…</p>}>
+        <Suspense fallback={<>{top()}<p className="gnw-msg">Loading engine…</p></>}>
           <GrowthPlan
-            asPage
+            asPage top={top}
             initialGoal={goalParam}
             enriched={enriched}
             prices={prices}

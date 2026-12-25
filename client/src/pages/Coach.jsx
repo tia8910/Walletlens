@@ -9,6 +9,10 @@ import { track } from '../analytics'
 import Icon from '../components/Icon'
 import { useLanguage } from '../LanguageContext'
 import { CLASS_LABEL_KEYS, renderTip } from '../data/walletEvalTips'
+import PageSet from '../components/PageSet'
+import { moneyHealth, lastCopyAt } from '../moneyHealth'
+import { loadPriceAlerts } from '../targetAlarms'
+import { loadProAlerts } from '../alertRules'
 import Alpha from './Alpha'
 
 const AIDecisionEngine = lazy(() => import('../components/AIDecisionEngine'))
@@ -268,6 +272,9 @@ export default function Coach() {
   }, [portfolio, prices])
 
   const eval_ = useMemo(() => computeEval(enriched, totalValue), [enriched, totalValue])
+  const health = useMemo(() => (v3 ? moneyHealth({
+    enriched, copyAt: lastCopyAt(), alerts: loadPriceAlerts().filter(a => !a.triggered).length + loadProAlerts().filter(a => !a.triggered).length,
+  }) : null), [enriched, v3])
   // The total the dashboard's tools see: holdings without a quote count at
   // cost, so nothing divides by a zero total while prices are loading.
   const evalTotal = useMemo(() => enriched.reduce((sum, h) => sum + (h.price > 0 ? h.value : h.invested), 0), [enriched])
@@ -288,13 +295,24 @@ export default function Coach() {
     { id: 'actions', label: t('cchSecActions'), icon: 'cpu' },
     { id: 'alpha',   label: t('cchSecAlpha'),   icon: 'α' },
   ]
+  // Each part of the score opens the place that raises it.
+  const fixPart = (id) => id === 'backup' ? navigate(homePath(true), { state: { tab: 'manage' } })
+    : id === 'alerts' ? navigate(homePath(true), { state: { tab: 'alerts' } }) : setActiveSection('eval')
   // Theme-variable colours (--g-ink) read as white on the v2 canvas, and a
   // hex-suffix alpha cannot be appended to a var(); v2 uses the accent.
   const evalColor = (c) => (v2 && String(c).startsWith('var(') ? 'var(--g)' : c)
 
   return (
-    <div className="dvx-page">
+    <div className={`dvx-page${v3 ? ' av av-analyze' : ''}`}>
 
+      {v3 ? (
+        <PageSet page="analyze" title={t('navAnalyze')} sub={t('cchSub')} enriched={enriched}>
+          {health && (
+            <div className="an-score"><b>{health.score}</b>
+              <p><span>{t('anOf')}</span>{t(health.score >= 75 ? 'anGood' : health.score >= 45 ? 'anFair' : 'anThin')}</p></div>
+          )}
+        </PageSet>
+      ) : (<>
       {/* ── Hero header ── */}
       <div className="coach-hero">
         <div className="coach-hero-glow" />
@@ -330,6 +348,7 @@ export default function Coach() {
           </div>
         )}
       </div>
+      </>)}
 
       {/* ── Section tabs ── */}
       <div className="coach-tabs">
@@ -373,6 +392,21 @@ export default function Coach() {
               totalValue={totalValue}
               totalInvested={totalInvested}
             />
+            {health && (
+              <section className="an-parts" aria-labelledby="an-parts-h">
+                <h2 id="an-parts-h">{t('anMadeOf')}</h2>
+                <div>
+                  {health.parts.map(p => (
+                    <button key={p.id} type="button" onClick={() => { track('coach_score_part', { part: p.id }); fixPart(p.id) }}>
+                      <span className={p.score < 45 ? 'is-low' : ''}>{p.score}</span>
+                      <b>{t({ backup: 'anBackup', alerts: 'anAlerts', spread: 'anSpread', cash: 'anCash' }[p.id])}</b>
+                      <small>{p.id === 'backup' ? t({ ok: 'anCopyOk', old: 'anCopyOld', none: 'anCopyNone' }[p.state])
+                        : p.id === 'alerts' ? t('anAlertsN')(p.count) : p.id === 'spread' ? t('anTop')(p.name, p.pct) : t('anCashN')(p.pct)}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             {/* Grow My Net Worth lives on its own page (/grow) */}
             {enriched.length > 0 && (
               <button

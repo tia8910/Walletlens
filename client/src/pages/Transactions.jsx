@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef, useCallback, memo, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, memo, lazy, Suspense } from 'react'
 import { noteMoment } from '../reviewPrompt'
 import Icon from '../components/Icon'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ASSET_CATEGORIES, PRESET_ASSETS, POPULAR_TICKERS, POPULAR_FIAT, STOCK_PREFIX, FIAT_PREFIX, GOLD_ID, SILVER_ID } from '../api'
+import PageSet, { lookOfAsset } from '../components/PageSet'
+import usePrivateFmt from '../hooks/usePrivateFmt'
 import CoinLogo from '../components/CoinLogo'
 import { track, trackProfileCreated } from '../analytics'
 import { useLanguage } from '../LanguageContext'
@@ -198,7 +200,9 @@ function generateAnalysis(detail, type) {
 }
 
 export default function Transactions({ showAdd, onCloseAdd }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const { priv } = usePrivateFmt()
+  const navigate = useNavigate()
   const location = useLocation()
   const [transactions, setTransactions] = useState([])
   const [wallets, setWallets] = useState([])
@@ -591,21 +595,25 @@ export default function Transactions({ showAdd, onCloseAdd }) {
     ? (parseFloat(form.amount) * parseFloat(form.price_per_unit))
     : 0
 
+  const putIn = transactions.reduce((sum, x) => sum + ((x.type || 'buy') === 'buy' ? Number(x.total_cost) || 0 : 0), 0)
+  // The history by month, newest first as the list already is.
+  const months = useMemo(() => {
+    const by = new Map()
+    for (const x of transactions.slice(0, visibleCount)) {
+      const k = String(x.date || '').slice(0, 7)
+      by.set(k, [...(by.get(k) || []), x])
+    }
+    return [...by]
+  }, [transactions, visibleCount])
+
   return (
-    <div className="page">
-      <div className="page-header">
-        <h2>{t('transactions')}</h2>
-        <button onClick={() => { setTradeType('buy'); setTradePrefill(null); setTradeOpen(true); track('trade_sheet_open', { type: 'buy', source: 'transactions' }) }} aria-label={t('addTrade')} style={{
-          background: 'rgba(var(--g-rgb),0.15)',
-          color: 'var(--g-ink)',
-          border: '1px solid rgba(var(--g-rgb),0.3)',
-          borderRadius: '10px', padding: '0.4rem 0.85rem',
-          fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', gap: '0.35rem',
-        }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> {t('txAdd')}
+    <div className="page av av-trades">
+      <PageSet page="trades" title={t('transactions')} onBack={() => navigate(-1)}
+        sub={transactions.length > 0 ? t('txPutIn')(transactions.length, priv(`$${Math.round(putIn).toLocaleString()}`)) : null}>
+        <button type="button" className="ps-ivory" onClick={() => { setTradeType('buy'); setTradePrefill(null); setTradeOpen(true); track('trade_sheet_open', { type: 'buy', source: 'transactions' }) }} aria-label={t('addTrade')}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> {t('txAdd')}
         </button>
-      </div>
+      </PageSet>
 
       {/* Add transaction modal/sheet */}
       {showForm && (
@@ -1070,9 +1078,14 @@ export default function Transactions({ showAdd, onCloseAdd }) {
         </div>
       ) : (
         <div className="tx-list">
-          {transactions.slice(0, visibleCount).map(t => (
-            <TxRow key={t.id} tx={t} onDelete={handleDelete} />
-          ))}
+          <div className="tx-months">
+            {months.map(([m, rows]) => (
+              <section key={m || 'none'} className="tx-month">
+                <h3>{m ? new Date(`${m}-01T00:00:00`).toLocaleDateString(lang || undefined, { year: 'numeric', month: 'long' }) : '—'}</h3>
+                {rows.map(x => <TxRow key={x.id} tx={x} onDelete={handleDelete} />)}
+              </section>
+            ))}
+          </div>
           {transactions.length > visibleCount && (
             <button className="tx-load-more" onClick={() => setVisibleCount(c => c + 50)}>
               {t('loadMoreTx')}
@@ -1108,7 +1121,7 @@ const TxRow = memo(function TxRow({ tx: t, onDelete }) {
   const isPositive = txType === 'buy'
   const badgeClass = isPositive ? 'buy' : 'sell'
   return (
-    <div className="tx-card">
+    <div className="tx-card" style={{ '--c': lookOfAsset(t).c }}>
       <div className="tx-left">
         <CoinLogo image={t.coin_image} symbol={sym} coinId={t.coin_id} size={36} className="tx-coin-img" />
         <div className="tx-info">

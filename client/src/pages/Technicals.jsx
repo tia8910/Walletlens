@@ -77,17 +77,13 @@ export default function Technicals() {
   }
 
   return (
-    <div className="dvx-page">
-      <div className="magic-hero">
-        <h1 className="magic-hero-title" style={{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:'0.35rem' }}><Icon name="ruler" size={20} /> <span>{t('tnTitle')}</span></h1>
-        <p className="magic-hero-sub">{t('acSignalsDesc')}</p>
-      </div>
-      <TechChartPanel enriched={enriched} initialPick={location.state?.coinId || null} />
+    <div className="dvx-page av av-signals">
+      <TechChartPanel enriched={enriched} initialPick={location.state?.coinId || null} head={{ title: t('tnTitle'), sub: t('acSignalsDesc') }} />
       <Suspense fallback={null}>
         <AISellPlan enriched={enriched} prices={prices} coinTargets={coinTargets} onTargetsChange={loadTargets} />
       </Suspense>
-      <section className="tn-signal-alerts" aria-labelledby="tn-signal-alerts-h" style={{ marginTop: '1.25rem' }}>
-        <h2 id="tn-signal-alerts-h" style={{ display:'flex', alignItems:'center', gap:'0.4rem', fontSize:'1.05rem', margin:'0 0 0.75rem' }}>
+      <section className="tn-signal-alerts" aria-labelledby="tn-signal-alerts-h">
+        <h2 id="tn-signal-alerts-h">
           <Icon name="siren" size={18} /> <span>{t('alTab')}</span>
         </h2>
         <Suspense fallback={<div className="glass-card" style={{ textAlign: 'center', padding: '1.5rem' }}>{t('tnLoading')}</div>}>

@@ -7,13 +7,15 @@ import { GOLD_ID, SILVER_ID, COPPER_ID, PLATINUM_ID, STOCK_PREFIX, POPULAR_TICKE
 import { isStablecoin } from '../stablecoins'
 import { useLanguage } from '../LanguageContext'
 import { track } from '../analytics'
+import PageSet from './PageSet'
 import { MoneyFlowCard } from './MoneyFlow'
 
 // Technicals: the asset page's indicator chart for any holding, picked from
 // a row of chips (largest holding first), or for any other asset found with
 // the search above them: crypto (CoinGecko, with the local catalogue as its
 // fallback), US stocks and ETFs, and the metals. With nothing held yet it
-// offers the majors so the tool still shows what it does.
+// offers the majors so the tool still shows what it does. `head` puts the
+// search and the chips in the page's own top (the Signals page).
 
 const MAJORS = [
   { coin_id: 'bitcoin', coin_symbol: 'BTC', coin_name: 'Bitcoin' },
@@ -49,7 +51,7 @@ export function localMatches(query) {
   return [...metals, ...stocks]
 }
 
-export default function TechChartPanel({ enriched, initialPick = null }) {
+export default function TechChartPanel({ enriched, initialPick = null, head = null }) {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const assets = useMemo(() => {
@@ -106,8 +108,8 @@ export default function TechChartPanel({ enriched, initialPick = null }) {
   // The searched asset gets a chip of its own at the front while it is shown.
   const chips = found && !assets.some(a => a.coin_id === found.coin_id) ? [found, ...assets] : assets
 
-  return (
-    <div className="tc-panel">
+  const pick = (
+    <>
       <div className="tc-search">
         <svg className="tc-search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input type="search" value={query} onChange={e => setQuery(e.target.value)}
@@ -134,13 +136,19 @@ export default function TechChartPanel({ enriched, initialPick = null }) {
           </button>
         ))}
       </div>
+    </>
+  )
+
+  return (
+    <div className="tc-panel">
+      {head ? <PageSet page="signals" title={head.title} sub={head.sub} asset={cur}>{pick}</PageSet> : pick}
       <div className="tc-head">
         <CoinLogo image={cur.image} symbol={cur.coin_symbol} coinId={cur.coin_id} size={32} />
         <div className="tc-name"><b>{cur.coin_name || cur.coin_symbol}</b><small>{cur.coin_symbol}</small></div>
         <button className="tc-open" onClick={() => navigate(`/asset/${encodeURIComponent(cur.coin_id)}`)}>{t('acOpenAsset')} ›</button>
       </div>
       <IndicatorChart key={cur.coin_id} coinId={cur.coin_id} symbol={cur.coin_symbol} name={cur.coin_name}
-        price={cur.price || 0} source="technicals" />
+        price={cur.price || 0} source="technicals" signalFirst={!!head} />
       {assetClass(cur.coin_id) === 'crypto' && <MoneyFlowCard symbol={cur.coin_symbol} />}
     </div>
   )

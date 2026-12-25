@@ -161,7 +161,9 @@ function studio(renderer) {
  * set({ x, y, scale, yaw, drag, layers, coins, plane:{on,y}, glass:{on,h}, sweep })
  * takes positions in CSS pixels from the canvas's top left corner. Optional:
  * hoops (two gold rings around the object), bare (no base), rest (ms without a
- * change or a touch after which it stops drawing, to spare the battery).
+ * change or a touch after which it stops drawing, to spare the battery), medal
+ * ({ key, look }: one great coin standing in the hoops, for a single asset),
+ * floor (height of a red line under the object), hoopY (where the hoops hang).
  */
 export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } = {}) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -244,6 +246,22 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     return { g, i, disc }
   })
 
+  // One great coin, for an asset's own page. Built when first asked for.
+  const medal = new THREE.Group()
+  medal.visible = false; tilt.add(medal)
+  let medalKey = '', medalMark = null
+  function strike({ key: k, look }) {
+    if (medalKey === k) return
+    medalKey = k
+    medalMark?.dispose()
+    for (const m of [...medal.children]) { medal.remove(m); m.material?.dispose?.() }
+    const base = bodyOf({ ...look, stone: false }), body = new THREE.Mesh(coinGeo, base)
+    body.scale.set(5, 5, 4.4); body.castShadow = true; lighten(base)
+    medalMark = makeMark(look, logoUrls, c => base.color.set(c))
+    medal.add(body)
+    for (const back of [0, 1]) { const m = medalMark.stamp(); m.scale.set(128, 128, 9); m.position.z = back ? -10 : 10; m.rotation.y = back ? Math.PI : 0; medal.add(m) }
+  }
+
   // Two fine gold hoops around the object.
   const hoopM = new THREE.MeshStandardMaterial({ color: '#ffd06a', metalness: .9, roughness: .18, emissive: '#8a5600', emissiveIntensity: .6 })
   const hoops = [156, 172].map((R, i) => {
@@ -259,6 +277,11 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
   const laser = new THREE.PointLight('#4dffb8', 0, 0, 0)
   laser.position.set(120, 0, 120)
   plane.add(sheet, outline, laser)
+  const floor = new THREE.Group()
+  floor.add(new THREE.Mesh(new THREE.BoxGeometry(208, 1, 208), new THREE.MeshBasicMaterial({ color: '#ff5a4d', transparent: true, opacity: .2, depthWrite: false })),
+    new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(208, 1, 208)), new THREE.LineBasicMaterial({ color: '#ffb0a8', transparent: true })))
+  floor.visible = false
+  turn.add(floor)
   const glass = new THREE.Group()
   const caseM = new THREE.MeshPhysicalMaterial({ color: '#d8fff0', metalness: 0, roughness: .02, transparent: true, opacity: .13, envMapIntensity: 2.6, side: THREE.DoubleSide, depthWrite: false })
   const caseMesh = new THREE.Mesh(growable(W + 20, 4), caseM)
@@ -306,7 +329,7 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     }
   }
 
-  const v = { hp: 0, x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
+  const v = { md: 0, fo: 0, fp: 0, hy: 70, hp: 0, x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
   let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false
   function frame(now) {
     raf = requestAnimationFrame(frame)
@@ -326,8 +349,15 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     mover.scale.setScalar(v.s)
     pool.visible = plinth.visible = plate.visible = !T.bare
     v.hp = e(v.hp, T.hoops ? 1 : 0, 3)
+    v.hy = e(v.hy, T.hoopY || 70, 4)
+    if (T.medal) strike(T.medal)
+    v.md = e(v.md, T.medal ? 1 : 0, 5); medal.visible = v.md > .02
+    medal.scale.setScalar(Math.max(.02, v.md)); medal.position.y = 118 + (calm ? 0 : Math.sin(clock * 1.2) * 4)
+    medal.rotation.set(-.2, rad(v.yaw) + (calm ? 0 : Math.sin(clock * .5) * .55), 0)
+    v.fo = e(v.fo, T.floor ? 1 : 0, 5); v.fp = e(v.fp, T.floor || 0, 5)
+    floor.visible = v.fo > .02; floor.position.y = v.fp; floor.children[0].material.opacity = .22 * v.fo; floor.children[1].material.opacity = v.fo
     hoops.forEach((g, i) => {
-      g.visible = v.hp > .02; g.position.y = 70; g.scale.setScalar(Math.max(.02, v.hp))
+      g.visible = v.hp > .02; g.position.y = v.hy; g.scale.setScalar(Math.max(.02, v.hp))
       g.rotation.set(Math.sin(clock * .3 + i) * .08, clock * (i ? -.2 : .15), Math.cos(clock * .27 + i * 2) * .1)
     })
     turn.rotation.y = rad(v.yaw + Math.sin(clock * .55) * 8)
