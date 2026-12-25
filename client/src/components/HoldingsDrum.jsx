@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { AssetLogo } from './HomeTop'
+import { useLanguage } from '../LanguageContext'
+import { useDrumPlace } from '../drumPlace'
 
 // The balance card's right side: a drum that rolls through every holding,
 // each with its logo, ticker and today's move. Every face is a button that
 // opens its asset. Drag the drum up or down to spin it by hand; it snaps to a
 // holding and rolls on by itself a few seconds later. A mouse over it holds
 // it still, and Tab turns each holding to the front in turn.
+//
+// It can sit anywhere on Home: carry it by the grip under it, or press and
+// hold the drum itself (drumPlace.js). Double tap the grip and it goes home.
 //
 // Driven by requestAnimationFrame. It does nothing while off screen or in a
 // background tab, and with reduced motion it only moves when moved.
@@ -30,6 +35,7 @@ function useWide() {
 const SECONDS_PER_FACE = 1.9
 const RESUME_MS = 3000
 const DRAG_PX = 6
+const HOLD_MS = 380
 
 /** Every holding the drum shows, in the order given. Pure, for the test. */
 export function drumFaces(holdings) {
@@ -69,6 +75,10 @@ const pctTxt = (v) => {
 export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsset, priceOf }) {
   const faces = drumFaces(holdings)
   const n = faces.length
+  const { t } = useLanguage()
+  const press = useRef(0)           // the press-and-hold timer
+  const gripAt = useRef(null)       // where the grip was pressed; true once it is carried
+  const tapped = useRef(0)          // when the grip was last tapped
   const box = useRef(null)
   const cyl = useRef(null)
   const angle = useRef(0)
@@ -80,6 +90,8 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
   const wide = useWide()
   const faceH = wide ? FACE_H_WIDE : FACE_H
   const R = n > 2 ? faceH / (2 * Math.tan(Math.PI / n)) + 3 : 0
+  const half = R && Math.max(faceH / 2, R) + 4   // half the height that shows
+  const place = useDrumPlace(half)
 
   const paint = (a, ease) => {
     const c = cyl.current
@@ -110,18 +122,32 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
     return () => { cancelAnimationFrame(raf); io?.disconnect() }
   }, [n, reduced, faceH]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => () => clearTimeout(press.current), [])
+
   if (!n) return null
 
   // Drag to spin: one face per face height, snapping on release.
   const onPointerDown = (e) => {
     if (n < 3) return
-    drag.current = { y: e.clientY, a: angle.current, moved: false, id: e.pointerId }
+    if (e.button > 0) return
+    drag.current = { y: e.clientY, x: e.clientX, a: angle.current, moved: false, id: e.pointerId }
+    clearTimeout(press.current)
+    press.current = setTimeout(() => {
+      const d = drag.current
+      if (!d || d.moved) return
+      d.moved = d.carry = true
+      try { box.current?.setPointerCapture(d.id) } catch { /* not capturable */ }
+      place.lift(d.x, d.y)
+    }, HOLD_MS)
   }
   const onPointerMove = (e) => {
     const d = drag.current
     if (!d) return
+    if (d.carry) { place.carry(e.clientX, e.clientY); return }
     const dy = e.clientY - d.y
+    if (!d.moved && Math.abs(e.clientX - d.x) >= DRAG_PX) clearTimeout(press.current)
     if (!d.moved && Math.abs(dy) < DRAG_PX) return
+    clearTimeout(press.current)
     if (!d.moved) { d.moved = true; try { box.current?.setPointerCapture(d.id) } catch { /* not capturable */ } }
     angle.current = d.a - (dy / faceH) * step
     paint(angle.current)
@@ -129,7 +155,13 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
   const endDrag = () => {
     const d = drag.current
     drag.current = null
-    if (d?.moved) { snap(); resumeAt.current = Date.now() + RESUME_MS; box.current.dataset.dragged = '1' }
+    clearTimeout(press.current)
+    if (d?.carry) place.drop()
+    if (d?.moved) {
+      snap(); resumeAt.current = Date.now() + RESUME_MS; box.current.dataset.dragged = '1'
+      // Only the click that ends this drag is ignored, never the next tap.
+      setTimeout(() => { if (box.current) delete box.current.dataset.dragged }, 60)
+    }
   }
   const open = (f) => (e) => {
     // A drag ends with a click on whatever face is under the finger: not a tap.
@@ -137,6 +169,28 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
     onAsset?.(f)
   }
   const bringFront = (i) => () => { angle.current = i * step; paint(angle.current, true); resumeAt.current = Date.now() + RESUME_MS }
+
+  // The grip: carries it straight away, and works from the keyboard.
+  const STEP = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }
+  // On the click, not the release: moved away any sooner, the click would land on whatever is underneath.
+  const gripTap = (e) => {
+    if (!e.detail || tapped.current < 0) { tapped.current = 0; return }
+    const now = Date.now()
+    if (now - tapped.current < 350) { place.reset(); tapped.current = 0 } else tapped.current = now
+  }
+  const grip = (
+    <button type="button" className="nl-drum-grip" aria-label={t('nlDrumMove')} title={t('nlDrumMove')}
+      onPointerDown={(e) => { if (e.button > 0) return; try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* works without */ } place.lift(e.clientX, e.clientY); gripAt.current = [e.clientX, e.clientY] }}
+      onPointerMove={(e) => { const g = gripAt.current; if (!g) return; if (g !== true && Math.hypot(e.clientX - g[0], e.clientY - g[1]) < DRAG_PX) return; gripAt.current = true; place.carry(e.clientX, e.clientY) }}
+      onClick={gripTap}
+      onPointerUp={() => { if (!gripAt.current) return; gripAt.current = null; if (place.drop()) { tapped.current = -1; setTimeout(() => { if (tapped.current < 0) tapped.current = 0 }, 60) } }} onPointerCancel={() => { gripAt.current = null; place.drop() }}
+      onKeyDown={(e) => { if (STEP[e.key]) { e.preventDefault(); place.nudge(...STEP[e.key]) } else if (e.key === 'Home' || e.key === 'Escape') { e.preventDefault(); place.reset() } }}>
+      <i aria-hidden="true" />
+    </button>
+  )
+  const spot = (drum) => (
+    <div ref={place.ref} className={`nl-drum-at${place.moved ? ' is-moved' : ''}${place.lifted ? ' is-lifted' : ''}`} style={half ? { '--drum-half': `${Math.round(half)}px` } : undefined} onContextMenu={(e) => e.preventDefault()}>{drum}{grip}</div>
+  )
 
   const face = (f, i, style) => {
     const pct = Number(f.pct24h)
@@ -161,10 +215,10 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
 
   // One or two holdings: no drum to turn, just the faces.
   if (n < 3) {
-    return <div className={`nl-drum flat${wide ? ' wide' : ''}`} style={{ '--drum-w': `${Math.round(drumWidth(faces, priceOf) * (wide ? WIDE_SCALE : 1))}px` }} role="group" aria-label={label}>{faces.map((f, i) => face(f, i))}</div>
+    return spot(<div className={`nl-drum flat${wide ? ' wide' : ''}`} style={{ '--drum-w': `${Math.round(drumWidth(faces, priceOf) * (wide ? WIDE_SCALE : 1))}px` }} role="group" aria-label={label}>{faces.map((f, i) => face(f, i))}</div>)
   }
 
-  return (
+  return spot(
     <div ref={box} className={`nl-drum${wide ? ' wide' : ''}`} style={{ '--drum-w': `${Math.round(drumWidth(faces, priceOf) * (wide ? WIDE_SCALE : 1))}px` }} role="group" aria-label={label}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') hold.current = true }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') { hold.current = false; if (!drag.current) snap() } }}

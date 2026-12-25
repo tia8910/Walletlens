@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fitInside, toSaved, fromSaved } from './drumPlace'
 import { drumFaces, frontFace, drumTicker, drumWidth } from './components/HoldingsDrum'
 
 // The balance card's three logos and "+N" became a drum that rolls through
@@ -33,6 +34,23 @@ describe('the holdings drum', () => {
     const src = read('components/HoldingsDrum.jsx')
     expect(src).toMatch(/angle\.current = d\.a - \(dy \/ faceH\) \* step/)
     expect(src).toMatch(/if \(box\.current\?\.dataset\.dragged\)/)
+  })
+  it('can be carried anywhere, never off the edge, and is remembered across widths', () => {
+    const phone = { w: 120, h: 210, W: 390, H: 3000 }
+    expect(fitInside(-50, 9999, phone)).toEqual({ x: 6, y: 2784 })
+    expect(fitInside(100, 500, phone)).toEqual({ x: 100, y: 500 })
+    expect(fitInside(100, -999, { ...phone, air: 60 }).y).toBe(-54)
+    const right = toSaved({ x: 264, y: 700 }, phone)
+    expect(right).toEqual({ x: 1, y: 700 })
+    expect(fromSaved(right, { ...phone, W: 600 })).toEqual({ x: 474, y: 700 })
+    // a page that has not filled in yet holds it inside for now
+    expect(fromSaved(right, { ...phone, H: 400 }).y).toBe(184)
+  })
+  it('moves by its grip or a press and hold, without pulling the page to refresh', () => {
+    const src = read('components/HoldingsDrum.jsx')
+    expect(src).toMatch(/place\.lift\(d\.x, d\.y\)\s*\}, HOLD_MS\)/)
+    expect(src).toMatch(/aria-label=\{t\('nlDrumMove'\)\}/)
+    expect(read('components/PullToRefresh.jsx')).toMatch(/\.nl-drum-at/)
   })
   it('knows which face is in front, to stop square on it', () => {
     expect(frontFace(0, 6)).toBe(0)

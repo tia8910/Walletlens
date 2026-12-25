@@ -60,9 +60,10 @@ html.wl-v3[data-lux-top] .wlc-fab { bottom: max(calc(100px + env(safe-area-inset
 .is-stage .nl-hero-cats span { flex: 0 0 100%; color: var(--lux-mu); opacity: 1; white-space: normal; }
 .is-stage .nl-hero-cats em { opacity: 1; font-size: .72rem; text-align: start; color: var(--lux-gold); }
 .is-stage .nl-hero-cats b { font-size: .8rem; font-weight: 600; }
-.is-stage .nl-drum { grid-row: 6; grid-column: 2; justify-self: end; align-self: center; z-index: 1; background: none; border: 0; box-shadow: none; height: 210px; }
+.is-stage .nl-drum-at { grid-row: 6; grid-column: 2; justify-self: end; align-self: center; }
+.is-stage .nl-drum { background: none; border: 0; box-shadow: none; height: 210px; }
 .is-stage .nl-drum::after { border-color: var(--lux-gold); opacity: .65; }
-.is-stage .nl-drum-face { background: color-mix(in srgb, var(--lux-0) 82%, transparent); }
+.is-stage .nl-drum-at:not(.is-moved) .nl-drum-face { background: color-mix(in srgb, var(--lux-0) 82%, transparent); }
 
 .is-stage .nl-hero-actions { flex-wrap: nowrap; gap: 9px; margin-top: 8px; }
 .is-stage .nl-hero-actions button { height: 56px; border-radius: 999px; font-size: 1rem; font-weight: 600; box-shadow: none; }
@@ -70,7 +71,7 @@ html.wl-v3[data-lux-top] .wlc-fab { bottom: max(calc(100px + env(safe-area-inset
 .is-stage .nl-btn-icon { flex: none; width: 56px; background: rgba(255, 255, 255, .09); }
 .is-stage .nl-hero button:focus-visible { outline: 2px solid var(--lux-gold); outline-offset: 3px; }
 /* No 3D here: the list and the wheel stay, without the empty space between. */
-.is-stage.is-flat .nl-hero-cats, .is-stage.is-flat .nl-drum { margin-top: 14px; }
+.is-stage.is-flat .nl-hero-cats, .is-stage.is-flat .nl-drum-at { margin-top: 14px; }
 .is-stage.is-flat .nl-hero-main > .nl-hero-cats { max-width: none; }
 
 /* Worth a minute */

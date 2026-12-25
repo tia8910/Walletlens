@@ -64,7 +64,7 @@ export default function PullToRefresh({ children }) {
     // the naming convention catches the next one too, without reaching for
     // getComputedStyle on every ancestor of every touch.
     if (e.target?.closest?.(
-      '[role="dialog"], .bs-sheet, .wlc-panel, .ip-overlay, .wls-overlay,' +
+      '[role="dialog"], .nl-drum-at, .bs-sheet, .wlc-panel, .ip-overlay, .wls-overlay,' +
       '[class*="overlay"], [class*="modal"]'
     )) {
       pulling.current = false; return
