@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CoinLogo from './CoinLogo'
 import IndicatorChart from './IndicatorChart'
+import SmartRead from './SmartRead'
 import { api, assetClass } from '../api'
 import { GOLD_ID, SILVER_ID, COPPER_ID, PLATINUM_ID, STOCK_PREFIX, POPULAR_TICKERS } from '../data/assets'
 import { isStablecoin } from '../stablecoins'
@@ -147,6 +148,7 @@ export default function TechChartPanel({ enriched, initialPick = null, head = nu
         <div className="tc-name"><b>{cur.coin_name || cur.coin_symbol}</b><small>{cur.coin_symbol}</small></div>
         <button className="tc-open" onClick={() => navigate(`/asset/${encodeURIComponent(cur.coin_id)}`)}>{t('acOpenAsset')} ›</button>
       </div>
+      <SmartRead key={`sr-${cur.coin_id}`} coinId={cur.coin_id} symbol={cur.coin_symbol} price={cur.price || 0} source="technicals" />
       <IndicatorChart key={cur.coin_id} coinId={cur.coin_id} symbol={cur.coin_symbol} name={cur.coin_name}
         price={cur.price || 0} source="technicals" signalFirst={!!head} />
       {assetClass(cur.coin_id) === 'crypto' && <MoneyFlowCard symbol={cur.coin_symbol} />}

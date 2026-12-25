@@ -12,6 +12,7 @@ import TradeSheet from '../components/TradeSheet'
 import { useLanguage } from '../LanguageContext'
 import { isV2Active } from '../v2Preview'
 import IndicatorChart from '../components/IndicatorChart'
+import SmartRead from '../components/SmartRead'
 import { MoneyFlowCard } from '../components/MoneyFlow'
 import { isStablecoin } from '../stablecoins'
 import { isIntlTicker, sessionOpen } from '../data/markets'
@@ -351,6 +352,7 @@ export default function AssetDetail() {
         </PageSet>
 
         {/* A flat or a car has no market chart: its own panel follows instead. */}
+        {!isRealAsset && !isStablecoin(coinId, coin?.symbol) && <SmartRead key={`sr-${coinId}`} coinId={coinId} symbol={coin?.symbol} price={price} source="asset" />}
         {!isRealAsset && <IndicatorChart coinId={coinId} symbol={coin?.symbol} name={coin?.name} price={price} onLastClose={setLastClose} />}
         {showFlow && <MoneyFlowCard symbol={coin.symbol} />}
       </>

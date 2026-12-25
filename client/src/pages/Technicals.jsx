@@ -78,7 +78,7 @@ export default function Technicals() {
 
   return (
     <div className="dvx-page av av-signals">
-      <TechChartPanel enriched={enriched} initialPick={location.state?.coinId || null} head={{ title: t('tnTitle'), sub: t('acSignalsDesc') }} />
+      <TechChartPanel enriched={enriched} initialPick={location.state?.coinId || null} head={{ title: t('tnTitle'), sub: t('srPageSub') }} />
       <Suspense fallback={null}>
         <AISellPlan enriched={enriched} prices={prices} coinTargets={coinTargets} onTargetsChange={loadTargets} />
       </Suspense>

@@ -1,0 +1,38 @@
+/* The smart read: one open section of the page, in the theme's colours. */
+.sr { padding: 26px 0 34px; border-bottom: 1px solid var(--hair, var(--border)); color: var(--ink-a, var(--text)); --m: var(--mute, var(--text-muted)); --u: var(--gain, #16a34a); --d: var(--loss, #dc2626); --tone: var(--u); }
+.sr.is-down { --tone: var(--d); } .sr.is-none { --tone: var(--m); }
+.sr-k { font-size: 14px; font-weight: 600; color: var(--trim-t, var(--m)); }
+html .av .sr h2 { margin: 4px 0 0; font-size: clamp(36px, 10vw, 54px) !important; line-height: 1.08; font-weight: 200 !important; letter-spacing: -.055em !important; color: var(--tone); text-wrap: balance; }
+.sr h3 { margin: 34px 0 12px; }
+.sr p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--m); }
+.sr-tfs { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 14px 18px; margin-top: 20px; }
+.sr-tfs small { font-size: 13px; font-weight: 600; color: var(--m); } .sr-tfs b { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+.sr-pips { display: flex; gap: 3px; margin: 6px 0 7px; } .sr-pips i { flex: 1; height: 9px; border-radius: 3px; background: color-mix(in srgb, var(--d) 34%, transparent); } .sr-pips i.up { background: var(--u); }
+.sr-fan { position: relative; }
+.sr-fan svg { display: block; width: 100%; height: 230px; overflow: visible; }
+.sr-wide { fill: color-mix(in srgb, var(--ac, var(--g)) 20%, transparent); } .sr-mid { fill: color-mix(in srgb, var(--ac, var(--g)) 34%, transparent); }
+.sr-fan polyline { fill: none; stroke: var(--ink-a, var(--text)); stroke-width: 2; stroke-linejoin: round; }
+.sr-now { stroke: var(--hair, var(--border)); stroke-width: 1; } .sr-target { stroke: var(--trim, #c79a45); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.sr-fan > i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--trim, #c79a45); box-shadow: 0 0 0 3px var(--ground, var(--bg)); }
+.sr-fan span { position: absolute; right: 0; padding: 1px 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .sr-hi { transform: translateY(4px); } .sr-lo { transform: translateY(-100%); }
+.sr-fan small { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 13px; color: var(--m); } .sr-fan small.is-end { right: 0; transform: none; }
+.sr .sr-line { color: var(--ink-a, var(--text)); }
+.sr-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.sr-ask label { display: flex; align-items: center; gap: 4px; flex: 0 1 190px; min-width: 150px; box-sizing: border-box; height: 56px; padding: 0 20px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--trim-t, var(--g)); font-size: 20px; direction: ltr; }
+html .sr .sr-ask input { width: 100%; min-width: 0; height: 100%; padding: 0; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; color: inherit; font: inherit; }
+.sr-ask label:focus-within { box-shadow: inset 0 0 0 2.5px var(--trim-t, var(--g)); }
+.sr .sr-ask p { flex: 1 1 200px; margin: 0; }
+.sr-odd b { display: block; font-size: 44px; line-height: 1.05; font-weight: 200; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } .sr-odd small { font-size: 13.5px; color: var(--m); }
+.sr-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+html .sr .sr-levels button { display: grid; justify-items: start; gap: 1px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sr-levels small { font-size: 13.5px; font-weight: 400; color: var(--m); } .sr-levels b { font-size: 24px; font-weight: 300; letter-spacing: -.045em; } .sr-levels span { margin-top: 5px; font-weight: 600; font-size: 15px; }
+.sr-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+html .sr .sr-more button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: none; box-shadow: inset 0 0 0 1px var(--hair, var(--border)); color: inherit; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+html .sr .sr-more button[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--trim-t, var(--g)); }
+.sr-list { margin: 12px 0 0; padding: 0; list-style: none; } .sr-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hair, var(--border)); font-size: 15px; }
+.sr-list b { flex: none; font-weight: 600; } .sr-list .up { color: var(--u); } .sr-list .down { color: var(--d); }
+/* The chance under each rung of the signal ladder. */
+.ac-lv em { display: block; font-size: 13px; font-style: normal; font-weight: 600; color: var(--trim-t, var(--g)); }
+.ac-ladder .ac-rungs { height: 82px; }
+@media (max-width: 619px) { .sr-ask label { flex: 1 0 100%; } .sr-odd { flex: 1; } .ac-ladder .ac-rungs:has(> :nth-child(5)) { height: 146px !important; } html.wl-v2.wl-v3 .av .ac-rungs:has(> :nth-child(5)) .ac-lv:nth-child(even) { top: 78px !important; } }
+@media (min-width: 620px) { .sr-fan svg { height: 270px; } }
