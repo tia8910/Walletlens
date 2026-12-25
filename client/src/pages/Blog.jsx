@@ -5,11 +5,15 @@ import { POSTS, relatedPosts } from '../data/blogPosts'
 
 const ORIGIN = 'https://walletlens.live'
 
+// The same rule as the build (brandTitle in scripts/prerender.mjs): the brand is
+// added only where the whole title still fits a search result.
+const branded = (t) => (t.length + ' | WalletLens'.length <= 60 ? `${t} | WalletLens` : t)
+
 // Keep <head> in sync with the current blog route for client-side navigation
 // (the prerendered static HTML already covers crawlers that don't run JS; this
 // covers SPA navigation and JS-executing AI/search bots). Restores defaults on
 // unmount so other routes aren't left with a stale title/canonical.
-function useBlogHead(post) {
+export function useBlogHead(post, base = '/blog') {
   useEffect(() => {
     const prevTitle = document.title
     const setMeta = (selector, attr, value) => {
@@ -27,8 +31,8 @@ function useBlogHead(post) {
 
     // Trailing slash matches the URL GitHub Pages actually serves (the
     // prerendered canonical uses the same form — they must agree).
-    const url = post ? `${ORIGIN}/blog/${post.slug}/` : `${ORIGIN}/blog/`
-    const title = post ? `${post.seoTitle || post.title} | WalletLens` : 'WalletLens Blog — Crypto & Investing Guides'
+    const url = post ? `${ORIGIN}${base}/${post.slug}/` : `${ORIGIN}/blog/`
+    const title = post ? branded(post.seoTitle || post.title) : 'WalletLens Blog — Crypto & Investing Guides'
     const desc = post ? post.summary : 'Free guides on tracking your crypto, stocks and gold portfolio, reading whale transactions, the Fear & Greed Index, diversification, and setting profit targets.'
 
     document.title = title
@@ -41,7 +45,7 @@ function useBlogHead(post) {
     setMeta('meta[name="twitter:description"]', 'content', desc)
 
     return () => { document.title = prevTitle }
-  }, [post])
+  }, [post, base])
 }
 
 function getArticleExcerpt(content, maxLen) {
@@ -185,7 +189,7 @@ function parseInline(text) {
   return segments
 }
 
-function renderMarkdown(text) {
+export function renderMarkdown(text) {
   const lines = text.trim().split('\n')
   const result = []
   let i = 0

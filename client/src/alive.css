@@ -365,7 +365,7 @@ html.wl-v2.wl-v3 .av-settings .av-pair > :first-child { border-top: 0; padding-t
   .is-stage .nl-hero-cats li { font-size: 13px; } .is-stage .nl-hero-cats b { font-size: 14px; } .is-stage .nl-hero-cats em { font-size: 13px; }
   .is-stage .nl-hero-actions { margin-top: 22px; }
   .is-stage .nl-hero > .hs-box { grid-row: 3 / 8; grid-column: 2; align-self: stretch; height: auto; min-height: 330px; margin: 34px -32px -20px -40px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%); mask-image: linear-gradient(90deg, transparent, #000 12%); }
-  .is-stage .nl-hero > .nl-drum { grid-row: 2 / 8; grid-column: 2; align-self: start; justify-self: end; margin-top: 20px; height: 150px; }
+  .is-stage .nl-hero > .nl-drum-at { grid-row: 2 / 8; grid-column: 2; align-self: start; justify-self: end; margin-top: 20px; } .is-stage .nl-drum { height: 150px; }
   .is-stage .nl-hero-value { font-size: clamp(38px, calc(118vw / max(var(--n), 7.6)), 88px); }
 }
 @media (max-width: 619px) {

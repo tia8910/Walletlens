@@ -9,7 +9,7 @@ const PLAY = 'https://play.google.com/store/apps/details?id=live.walletlens.twa'
 const MS = 'https://apps.microsoft.com/detail/9pkvkn0p9dx2'
 const CHROME = 'https://chromewebstore.google.com/detail/walletlens-portfolio/ajmjdeobjjmabgonhaeaaehoepfafhbn'
 const LOCALE = { en: 'en_US', ar: 'ar_AR', fr: 'fr_FR', es: 'es_ES', de: 'de_DE', it: 'it_IT' }
-const UPDATED = '2026-10-10'
+const UPDATED = '2026-12-25'
 
 export const PAGES = {
   zakat: { copy: ZAKAT, slug: 'zakat', cta: (l) => (l === 'ar' ? '/ar/zakat-calculator/' : '/zakat-calculator/') },

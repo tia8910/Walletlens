@@ -15,11 +15,11 @@ export const ABOUT_TEXT = {
     meta: 'Track crypto, stocks, gold, silver, cash & FX in one dashboard — free, no account, data stays on your device',
     blocks: [
       ['h2', 'What is WalletLens?'],
-      ['p', 'WalletLens is a **free net worth tracker** and all-asset portfolio manager that lets you track every investment you own — crypto, US stocks, ETFs, gold, silver, fiat currencies, cash, and bonds — in one unified dashboard. It runs entirely in your browser with no account, no server, and no subscription fee, so you can see your **entire net worth in one place** in seconds.'],
+      ['p', 'WalletLens is a **free net worth tracker** and all-asset portfolio manager that lets you track every investment you own — crypto, US stocks, ETFs, gold, silver, fiat currencies, cash, and bonds — in one unified dashboard. It runs entirely in your browser with no account and no subscription fee, so you can see your **entire net worth in one place** in seconds.'],
       ['p', 'The name comes from the idea of a lens: a tool that brings distant, complex things into sharp focus. WalletLens does exactly that for your wealth — pulling every scattered holding into a single, clear picture.'],
       ['h2', 'Why We Built It'],
       ['p', 'Most portfolio trackers either support only crypto, require a paid subscription, demand access to your exchange or bank accounts, or send your financial data to a third-party server. We wanted something different — a tool that respects your privacy, works offline, and covers every asset class a modern investor cares about.'],
-      ['p', 'WalletLens was built on the principle that **your financial data belongs to you**. Everything you enter stays on your device in browser localStorage. There is no backend database, no user accounts, and no analytics tied to your portfolio.'],
+      ['p', 'WalletLens was built on the principle that **your financial data belongs to you**. Your portfolio is stored on your device, in your browser. There are no user accounts and no database of portfolios, and optional features that send anything say what they send.'],
       ['h2', 'Who WalletLens Is For'],
       ['ul', [
         '**Multi-asset investors** who hold crypto and stocks and precious metals and are tired of juggling three different apps.',

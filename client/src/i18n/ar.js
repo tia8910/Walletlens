@@ -718,6 +718,7 @@ export default {
     nlAccumulated: "الأموال الذكية تشتري",
     nlDistributed: "الأموال الذكية تبيع",
     nlHoldings: "الأصول",
+    nlDrumMove: "حرّك هذه القائمة. انقر مرتين لإعادتها إلى مكانها.",
     nlAllCount: n => `الكل (${n})`,
     nlInsights: "تحليلات المحفظة",
     nlInsightsSub: "الأداء والتوزيع والخرائط الحرارية والمزيد",

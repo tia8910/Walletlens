@@ -23,7 +23,7 @@ describe('prerendered page structure', () => {
   })
 
   it('states dateModified on every non-article page', () => {
-    expect(builder).toMatch(/'@type': 'WebPage'[^}]*dateModified: \(modified \|\| TODAY\)\.slice\(0, 10\)/)
+    expect(builder).toMatch(/'@type': 'WebPage'.*dateModified: modified\.slice\(0, 10\)/)
   })
 
   it('never lets "$" in page text act as a replacement pattern', () => {

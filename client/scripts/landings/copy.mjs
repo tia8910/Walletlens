@@ -18,7 +18,7 @@ export const UI = {
 export const ZAKAT = {
   en: {
     title: 'Zakat Calculator 2026 for Gold, Crypto & Stocks | WalletLens',
-    desc: 'Free zakat calculator and tracker: gold, silver, cash, crypto, stocks and property at live prices, nisab checked daily, Hijri zakat year tracked, 2.5% worked out. Private, no account.',
+    desc: 'Free zakat calculator: gold, silver, cash, crypto, stocks and property at live prices, nisab checked daily, Hijri year tracked. Private, no account.',
     keywords: 'zakat calculator, zakat calculator 2026, nisab 2026, zakat on gold, zakat on crypto, zakat on stocks, zakat on shares, hawl, zakat app, zakat tracker',
     crumb: 'Zakat',
     kick: 'Free zakat calculator 2026',
@@ -61,7 +61,7 @@ export const ZAKAT = {
   },
   ar: {
     title: 'حاسبة الزكاة ٢٠٢٦ للذهب والعملات الرقمية والأسهم | WalletLens',
-    desc: 'حاسبة ومتابع زكاة مجاني: الذهب والفضة والنقد والعملات الرقمية والأسهم والعقار بأسعار لحظية، والنصاب يُفحص يوميا، والحول الهجري متابع، ونسبة ٢٫٥٪ محسوبة. خاص وبلا حساب.',
+    desc: 'حاسبة زكاة مجانية: الذهب والفضة والنقد والعملات الرقمية والأسهم والعقار بأسعار لحظية، والنصاب يُفحص يوميا. خاصة وبلا حساب.',
     keywords: 'حاسبة الزكاة, نصاب الزكاة ٢٠٢٦, زكاة الذهب, زكاة العملات الرقمية, زكاة الأسهم, الحول, تطبيق الزكاة, حساب الزكاة',
     crumb: 'الزكاة',
     kick: 'حاسبة زكاة مجانية ٢٠٢٦',
@@ -104,7 +104,7 @@ export const ZAKAT = {
   },
   fr: {
     title: 'Calculateur de zakat 2026 : or, crypto et actions | WalletLens',
-    desc: 'Calculateur de zakat gratuit : or, argent, liquidités, crypto, actions et immobilier au prix du marché, nisab vérifié chaque jour, année hégirienne suivie, 2,5 % calculés. Privé, sans compte.',
+    desc: 'Calculateur de zakat gratuit : or, argent, liquidités, crypto, actions et immobilier au prix du marché, nisab vérifié chaque jour. Privé, sans compte.',
     keywords: 'calculateur zakat, calcul zakat 2026, nisab 2026, zakat sur l’or, zakat crypto, zakat actions, hawl, application zakat',
     crumb: 'Zakat',
     kick: 'Calculateur de zakat gratuit',
@@ -147,7 +147,7 @@ export const ZAKAT = {
   },
   es: {
     title: 'Calculadora de zakat 2026: oro, cripto y acciones | WalletLens',
-    desc: 'Calculadora de zakat gratis: oro, plata, efectivo, cripto, acciones e inmuebles a precio real, nisab comprobado a diario, año hégira seguido y el 2,5 % calculado. Privado, sin cuenta.',
+    desc: 'Calculadora de zakat gratis: oro, plata, efectivo, cripto, acciones e inmuebles a precio real, nisab comprobado a diario. Privada, sin cuenta.',
     keywords: 'calculadora zakat, zakat 2026, nisab 2026, zakat sobre el oro, zakat cripto, zakat acciones, hawl, app de zakat',
     crumb: 'Zakat',
     kick: 'Calculadora de zakat gratis',
@@ -190,7 +190,7 @@ export const ZAKAT = {
   },
   de: {
     title: 'Zakat-Rechner 2026 für Gold, Krypto & Aktien | WalletLens',
-    desc: 'Kostenloser Zakat-Rechner: Gold, Silber, Bargeld, Krypto, Aktien und Immobilien zu Live-Preisen, Nisab täglich geprüft, Hidschra-Jahr verfolgt, 2,5 % berechnet. Privat, ohne Konto.',
+    desc: 'Kostenloser Zakat-Rechner: Gold, Silber, Bargeld, Krypto, Aktien und Immobilien zu Live-Preisen, Nisab täglich geprüft. Privat, ohne Konto.',
     keywords: 'Zakat-Rechner, Zakat berechnen 2026, Nisab 2026, Zakat auf Gold, Zakat Krypto, Zakat Aktien, Hawl, Zakat-App',
     crumb: 'Zakat',
     kick: 'Kostenloser Zakat-Rechner',
@@ -232,8 +232,8 @@ export const ZAKAT = {
     howToName: 'So berechnen Sie Zakat auf Gold, Krypto und Aktien',
   },
   it: {
-    title: 'Calcolatore di zakat 2026 per oro, cripto e azioni | WalletLens',
-    desc: 'Calcolatore di zakat gratuito: oro, argento, contanti, cripto, azioni e immobili a prezzi live, nisab verificato ogni giorno, anno egiriano seguito, 2,5 % calcolato. Privato, senza account.',
+    title: 'Calcolo zakat 2026: oro, cripto e azioni | WalletLens',
+    desc: 'Calcolatore di zakat gratuito: oro, argento, contanti, cripto, azioni e immobili a prezzi live, nisab verificato ogni giorno. Privato, senza account.',
     keywords: 'calcolatore zakat, calcolo zakat 2026, nisab 2026, zakat sull’oro, zakat cripto, zakat azioni, hawl, app zakat',
     crumb: 'Zakat',
     kick: 'Calcolatore di zakat gratuito',
@@ -279,7 +279,7 @@ export const ZAKAT = {
 // ── Portfolio Guardian ──────────────────────────────────────────────────────
 export const GUARDIAN = {
   en: {
-    title: 'Portfolio Guardian: Crypto Inheritance & Dead Man’s Switch | WalletLens',
+    title: 'Crypto Inheritance & Dead Man’s Switch, Free | WalletLens',
     desc: 'A free dead man’s switch for your investments. If you stop opening WalletLens, your heirs get your message and a QR of your crypto, stocks and gold. Never your keys.',
     keywords: 'crypto inheritance, dead man’s switch crypto, crypto inheritance plan, what happens to my crypto when I die, digital asset inheritance, portfolio dead man’s switch, crypto estate planning',
     crumb: 'Portfolio Guardian',
@@ -385,8 +385,8 @@ export const GUARDIAN = {
     howToName: 'كيف تجهز ميراث عملاتك الرقمية مع حارس المحفظة',
   },
   fr: {
-    title: 'Portfolio Guardian : héritage crypto et dead man’s switch | WalletLens',
-    desc: 'Un dead man’s switch gratuit pour vos placements. Si vous n’ouvrez plus WalletLens, vos héritiers reçoivent votre message et un QR de vos crypto, actions et or. Jamais vos clés.',
+    title: 'Héritage crypto et dead man’s switch gratuit | WalletLens',
+    desc: 'Un dead man’s switch gratuit pour vos placements. Si vous n’ouvrez plus WalletLens, vos héritiers reçoivent votre message et un QR de vos avoirs. Jamais vos clés.',
     keywords: 'héritage crypto, succession crypto, dead man’s switch crypto, que deviennent mes cryptos à ma mort, transmission actifs numériques, Portfolio Guardian',
     crumb: 'Portfolio Guardian',
     kick: 'Héritage crypto, simplement',
@@ -438,8 +438,8 @@ export const GUARDIAN = {
     howToName: 'Comment préparer la transmission de vos cryptos avec Portfolio Guardian',
   },
   es: {
-    title: 'Portfolio Guardian: herencia cripto y dead man’s switch | WalletLens',
-    desc: 'Un dead man’s switch gratis para tus inversiones. Si dejas de abrir WalletLens, tus herederos reciben tu mensaje y un QR de tus cripto, acciones y oro. Nunca tus claves.',
+    title: 'Herencia cripto y dead man’s switch gratis | WalletLens',
+    desc: 'Un dead man’s switch gratis para tus inversiones. Si dejas de abrir WalletLens, tus herederos reciben tu mensaje y un QR de lo que tienes. Nunca tus claves.',
     keywords: 'herencia cripto, herencia de criptomonedas, dead man’s switch cripto, qué pasa con mis criptomonedas si muero, herencia de activos digitales, Portfolio Guardian',
     crumb: 'Portfolio Guardian',
     kick: 'Herencia cripto, fácil',
@@ -492,7 +492,7 @@ export const GUARDIAN = {
   },
   de: {
     title: 'Portfolio Guardian: Krypto-Erbe & Totmannschalter | WalletLens',
-    desc: 'Ein kostenloser Totmannschalter für Ihr Vermögen. Öffnen Sie WalletLens nicht mehr, erhalten Ihre Erben Ihre Nachricht und einen QR-Code Ihrer Krypto, Aktien und Gold. Nie Ihre Schlüssel.',
+    desc: 'Ein kostenloser Totmannschalter für Ihr Vermögen. Öffnen Sie WalletLens nicht mehr, erhalten Ihre Erben Ihre Nachricht und einen QR-Code. Nie Schlüssel.',
     keywords: 'Krypto-Erbe, Kryptowährung vererben, Totmannschalter Krypto, was passiert mit meinen Kryptos wenn ich sterbe, digitaler Nachlass, Portfolio Guardian',
     crumb: 'Portfolio Guardian',
     kick: 'Krypto-Erbe, ganz einfach',
@@ -544,8 +544,8 @@ export const GUARDIAN = {
     howToName: 'So richten Sie Ihr Krypto-Erbe mit Portfolio Guardian ein',
   },
   it: {
-    title: 'Portfolio Guardian: eredità crypto e dead man’s switch | WalletLens',
-    desc: 'Un dead man’s switch gratuito per i tuoi investimenti. Se smetti di aprire WalletLens, i tuoi eredi ricevono il tuo messaggio e un QR di cripto, azioni e oro. Mai le tue chiavi.',
+    title: 'Eredità crypto e dead man’s switch gratis | WalletLens',
+    desc: 'Un dead man’s switch gratuito per i tuoi investimenti. Se smetti di aprire WalletLens, i tuoi eredi ricevono il messaggio e un QR dei tuoi averi. Mai le chiavi.',
     keywords: 'eredità crypto, successione criptovalute, dead man’s switch crypto, cosa succede alle mie cripto quando muoio, eredità digitale, Portfolio Guardian',
     crumb: 'Portfolio Guardian',
     kick: 'Eredità crypto, semplice',

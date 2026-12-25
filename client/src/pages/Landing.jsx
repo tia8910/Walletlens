@@ -8,6 +8,7 @@ import { isAndroidTWA, isInstalledApp } from '../nativeBridge'
 import EmailOptIn from '../components/EmailOptIn'
 import { MetalBar } from '../data/assetIcons'
 import { useLanguage } from '../LanguageContext'
+import { useTopicPage } from '../topicPage'
 import { track } from '../analytics'
 
 // Prefetch the Dashboard chunk so navigation feels instant.
@@ -104,6 +105,7 @@ const ACCENT_PHRASES = {
 export default function Landing() {
   const navigate = useNavigate()
   const heroRef = useRef(null)
+  const topic = useTopicPage()
   const { t, lang, setLang, isRtl } = useLanguage()
   const [accentIdx, setAccentIdx] = useState(0)
   const [accentIn, setAccentIn] = useState(true)
@@ -198,6 +200,12 @@ export default function Landing() {
             </a>
           )}
 
+          {topic ? (
+            <div dir={topic.rtl ? 'rtl' : 'ltr'} lang={topic.rtl ? 'ar' : 'en'}>
+              <h1 className="lp-hero-h1 lp-hero-h1-topic">{topic.title}</h1>
+              {topic.lead && <p className="lp-hero-sub">{topic.lead}</p>}
+            </div>
+          ) : (<>
           <h1 className="lp-hero-h1">
             {t('heroH1a')}<br />
             <span className={`lp-h1-accent lp-h1-accent-dynamic${accentIn ? ' lp-h1-accent-in' : ' lp-h1-accent-out'}`}>
@@ -206,6 +214,7 @@ export default function Landing() {
           </h1>
 
           <p className="lp-hero-sub">{t('heroSub')}</p>
+          </>)}
 
           <p className="lp-privacy-caption">Say a trade, photograph a balance, paste a wallet address. It lands.</p>
 
@@ -310,6 +319,13 @@ export default function Landing() {
           <figcaption>Analysis, live candles and goal planning — the same portfolio in your pocket.</figcaption>
         </figure>
       </section>
+
+      {/* The page's own article. Our own build wrote it (scripts/prerender.mjs). */}
+      {topic && (
+        <section className="lp-section">
+          <div className="doc-article lp-topic" dir={topic.rtl ? 'rtl' : 'ltr'} lang={topic.rtl ? 'ar' : 'en'} dangerouslySetInnerHTML={{ __html: topic.html }} />
+        </section>
+      )}
 
       {/* ══ FEATURES ═══════════════════════════════════════════════════ */}
       <section className="lp-section">
@@ -571,7 +587,7 @@ export default function Landing() {
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </div>
             <h3 className="lp-feat-title">Voice Import</h3>
-            <p className="lp-feat-desc">Say "I bought 0.5 BTC at 65K" and the trade is logged. Works in English and Arabic. The only free investment app with voice input.</p>
+            <p className="lp-feat-desc">Say "I bought 0.5 BTC at 65K" and the trade is logged. Works in English and Arabic. Free, like everything else here.</p>
             <Link to="/add-holdings-by-voice" style={{ fontSize: '0.82rem', color: 'var(--g-ink)', marginTop: '0.5rem', display: 'inline-block' }}>Learn more →</Link>
           </div>
           <div className="lp-feat-card lp-feat-vis" style={{ border: '1px solid rgba(96,165,250,0.18)' }}>

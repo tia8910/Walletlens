@@ -219,7 +219,7 @@ export const AR_POSTS = [
   },
   {
     slug: 'how-to-track-net-worth-across-all-assets',
-    title: 'كيف تتتبّع صافي ثروتك عبر العملات الرقمية والأسهم والذهب والنقد',
+    title: 'كيف تتتبّع صافي ثروتك عبر العملات الرقمية والأسهم والذهب',
     date: 'مايو 2026',
     readTime: 'قراءة 5 دقائق',
     summary:
@@ -633,7 +633,7 @@ export const AR_POSTS = [
   },
   {
     slug: 'dollar-cost-averaging-crypto-guide',
-    title: 'استراتيجية DCA في العملات الرقمية: الشراء المنتظم لتقليل المخاطر',
+    title: 'استراتيجية DCA في العملات الرقمية: الشراء المنتظم',
     date: 'يونيو 2026',
     readTime: 'قراءة 6 دقائق',
     summary:

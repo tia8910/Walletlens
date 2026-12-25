@@ -1,0 +1,410 @@
+{
+ "from": "2018-01-01",
+ "to": "2026-11-30",
+ "results": [
+  {
+   "timeframe": "15m",
+   "timeframe_label": "15 minutes",
+   "side": "buy",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "LTC",
+    "PAXG"
+   ],
+   "from": "2021-01-01",
+   "to": "2026-11-30",
+   "signals": 42437,
+   "reached_target_first": 20375,
+   "win_rate_pct": 48,
+   "ci95_pct": [
+    47.5,
+    48.5
+   ],
+   "avg_result_after_fees_r": -0.405,
+   "every_candle_win_rate_pct": 49.3,
+   "since_2023": {
+    "signals": 27743,
+    "reached_target_first": 13369,
+    "win_rate_pct": 48.2,
+    "ci95_pct": [
+     47.6,
+     48.8
+    ],
+    "avg_result_after_fees_r": -0.443
+   }
+  },
+  {
+   "timeframe": "15m",
+   "timeframe_label": "15 minutes",
+   "side": "sell",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "LTC",
+    "PAXG"
+   ],
+   "from": "2021-01-01",
+   "to": "2026-11-30",
+   "signals": 42848,
+   "reached_target_first": 20859,
+   "win_rate_pct": 48.7,
+   "ci95_pct": [
+    48.2,
+    49.2
+   ],
+   "avg_result_after_fees_r": -0.393,
+   "every_candle_win_rate_pct": 50.7,
+   "since_2023": {
+    "signals": 28019,
+    "reached_target_first": 13776,
+    "win_rate_pct": 49.2,
+    "ci95_pct": [
+     48.6,
+     49.8
+    ],
+    "avg_result_after_fees_r": -0.424
+   }
+  },
+  {
+   "timeframe": "1h",
+   "timeframe_label": "1 hour",
+   "side": "buy",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "DOGE",
+    "LINK",
+    "LTC",
+    "PAXG"
+   ],
+   "from": "2021-01-01",
+   "to": "2026-11-30",
+   "signals": 13091,
+   "reached_target_first": 6470,
+   "win_rate_pct": 49.4,
+   "ci95_pct": [
+    48.6,
+    50.3
+   ],
+   "avg_result_after_fees_r": -0.161,
+   "every_candle_win_rate_pct": 49.2,
+   "since_2023": {
+    "signals": 8695,
+    "reached_target_first": 4258,
+    "win_rate_pct": 49,
+    "ci95_pct": [
+     47.9,
+     50
+    ],
+    "avg_result_after_fees_r": -0.185
+   }
+  },
+  {
+   "timeframe": "1h",
+   "timeframe_label": "1 hour",
+   "side": "sell",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "DOGE",
+    "LINK",
+    "LTC",
+    "PAXG"
+   ],
+   "from": "2021-01-01",
+   "to": "2026-11-30",
+   "signals": 13151,
+   "reached_target_first": 6607,
+   "win_rate_pct": 50.2,
+   "ci95_pct": [
+    49.4,
+    51.1
+   ],
+   "avg_result_after_fees_r": -0.144,
+   "every_candle_win_rate_pct": 50.6,
+   "since_2023": {
+    "signals": 8721,
+    "reached_target_first": 4346,
+    "win_rate_pct": 49.8,
+    "ci95_pct": [
+     48.8,
+     50.9
+    ],
+    "avg_result_after_fees_r": -0.168
+   }
+  },
+  {
+   "timeframe": "4h",
+   "timeframe_label": "4 hours",
+   "side": "buy",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 7830,
+   "reached_target_first": 4092,
+   "win_rate_pct": 52.3,
+   "ci95_pct": [
+    51.2,
+    53.4
+   ],
+   "avg_result_after_fees_r": -0.008,
+   "every_candle_win_rate_pct": 48.9,
+   "since_2023": {
+    "signals": 4103,
+    "reached_target_first": 2119,
+    "win_rate_pct": 51.6,
+    "ci95_pct": [
+     50.1,
+     53.2
+    ],
+    "avg_result_after_fees_r": -0.029
+   }
+  },
+  {
+   "timeframe": "4h",
+   "timeframe_label": "4 hours",
+   "side": "sell",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 7823,
+   "reached_target_first": 4002,
+   "win_rate_pct": 51.2,
+   "ci95_pct": [
+    50,
+    52.3
+   ],
+   "avg_result_after_fees_r": -0.028,
+   "every_candle_win_rate_pct": 50.3,
+   "since_2023": {
+    "signals": 4106,
+    "reached_target_first": 2076,
+    "win_rate_pct": 50.6,
+    "ci95_pct": [
+     49,
+     52.1
+    ],
+    "avg_result_after_fees_r": -0.048
+   }
+  },
+  {
+   "timeframe": "1d",
+   "timeframe_label": "1 day",
+   "side": "buy",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 1240,
+   "reached_target_first": 713,
+   "win_rate_pct": 57.5,
+   "ci95_pct": [
+    54.7,
+    60.2
+   ],
+   "avg_result_after_fees_r": 0.13,
+   "every_candle_win_rate_pct": 51.5,
+   "since_2023": {
+    "signals": 683,
+    "reached_target_first": 376,
+    "win_rate_pct": 55.1,
+    "ci95_pct": [
+     51.3,
+     58.7
+    ],
+    "avg_result_after_fees_r": 0.078
+   }
+  },
+  {
+   "timeframe": "1d",
+   "timeframe_label": "1 day",
+   "side": "sell",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 1183,
+   "reached_target_first": 556,
+   "win_rate_pct": 47,
+   "ci95_pct": [
+    44.2,
+    49.8
+   ],
+   "avg_result_after_fees_r": -0.078,
+   "every_candle_win_rate_pct": 48.1,
+   "since_2023": {
+    "signals": 662,
+    "reached_target_first": 319,
+    "win_rate_pct": 48.2,
+    "ci95_pct": [
+     44.4,
+     52
+    ],
+    "avg_result_after_fees_r": -0.057
+   }
+  },
+  {
+   "timeframe": "1w",
+   "timeframe_label": "1 week",
+   "side": "buy",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 176,
+   "reached_target_first": 103,
+   "win_rate_pct": 58.5,
+   "ci95_pct": [
+    51.1,
+    65.5
+   ],
+   "avg_result_after_fees_r": 0.164,
+   "every_candle_win_rate_pct": 56.5,
+   "since_2023": {
+    "signals": 102,
+    "reached_target_first": 56,
+    "win_rate_pct": 54.9,
+    "ci95_pct": [
+     45.2,
+     64.2
+    ],
+    "avg_result_after_fees_r": 0.092
+   }
+  },
+  {
+   "timeframe": "1w",
+   "timeframe_label": "1 week",
+   "side": "sell",
+   "assets": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "LTC",
+    "DOT",
+    "TRX",
+    "ATOM",
+    "UNI",
+    "NEAR",
+    "PAXG"
+   ],
+   "from": "2018-01-01",
+   "to": "2026-11-30",
+   "signals": 136,
+   "reached_target_first": 46,
+   "win_rate_pct": 33.8,
+   "ci95_pct": [
+    26.4,
+    42.1
+   ],
+   "avg_result_after_fees_r": -0.329,
+   "every_candle_win_rate_pct": 40.7,
+   "since_2023": {
+    "signals": 75,
+    "reached_target_first": 23,
+    "win_rate_pct": 30.7,
+    "ci95_pct": [
+     21.4,
+     41.8
+    ],
+    "avg_result_after_fees_r": -0.393
+   }
+  }
+ ]
+}

@@ -713,6 +713,7 @@ export default {
     nlAccumulated: "Smart money buying",
     nlDistributed: "Smart money selling",
     nlHoldings: "Holdings",
+    nlDrumMove: "Move this list. Double tap to put it back.",
     nlAllCount: n => `All (${n})`,
     nlInsights: "Portfolio insights",
     nlInsightsSub: "Performance, breakdown, heatmaps and more",

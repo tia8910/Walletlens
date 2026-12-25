@@ -37,6 +37,75 @@ export function relatedPosts(slug, n = 3) {
 
 const EVERGREEN = [
   {
+    slug: 'do-buy-sell-signals-work-backtest',
+    title: 'Do Buy and Sell Signals Work? We Tested 129,915',
+    seoTitle: 'Do Buy and Sell Signals Work? 129,915 Tested',
+    date: 'December 25, 2026',
+    readTime: '6 min read',
+    summary: 'We tested our own default buy and sell signals on 16 crypto assets, from 15 minute to weekly charts. Most did no better than chance. The daily buy did.',
+    content: `
+**Short answer: mostly no, with one exception.** We ran the default buy and sell signals in WalletLens over 129,915 past cases. On short charts they reached their target before their stop about half the time, which is what you get by entering at any moment. The daily buy signal was different: it won 57.5% of the time, against 51.5% for entering on any day with the same stop and target.
+
+We build these signals into our own app, so we have a reason to flatter them. We are publishing the unflattering version instead, with the data.
+
+## What we tested
+
+- **The signal.** A buy appears when the 5 period EMA is above the 13 period EMA and the RSI (14) is above 50. A sell is the mirror image.
+- **The stop.** Just beyond the high or low of the last few candles, plus half of the average candle range (ATR).
+- **The target.** The same distance as the stop, on the other side. Win or lose, the size is equal, so 50% is break-even before fees.
+- **The assets.** Bitcoin, Ethereum, 13 other large coins and tokenised gold (PAXG) on 4 hour, daily and weekly charts. Eight of them on 1 hour and six on 15 minutes.
+- **The period.** From January 2018 on 4 hour, daily and weekly charts, and from January 2021 on 1 hour and 15 minutes, or from when an asset started trading if that was later. All end on 30 November 2026.
+- **The strict rule.** If one candle touched both the stop and the target, we counted it as a loss.
+
+## The results
+
+"Any candle" is the control: the same stop and target, entered on every candle, signal or not. "Average result" is per trade, in units of the amount risked, after a 0.1% fee on each side.
+
+| Chart | Signal | Cases | Signal won | Any candle won | Average result |
+| --- | --- | --- | --- | --- | --- |
+| 15 minutes | Buy | 42,437 | 48% | 49.3% | -0.41 |
+| 15 minutes | Sell | 42,848 | 48.7% | 50.7% | -0.39 |
+| 1 hour | Buy | 13,091 | 49.4% | 49.2% | -0.16 |
+| 1 hour | Sell | 13,151 | 50.2% | 50.6% | -0.14 |
+| 4 hours | Buy | 7,830 | 52.3% | 48.9% | -0.01 |
+| 4 hours | Sell | 7,823 | 51.2% | 50.3% | -0.03 |
+| 1 day | Buy | 1,240 | 57.5% | 51.5% | +0.13 |
+| 1 day | Sell | 1,183 | 47% | 48.1% | -0.08 |
+| 1 week | Buy | 176 | 58.5% | 56.5% | +0.16 |
+| 1 week | Sell | 136 | 33.8% | 40.7% | -0.33 |
+
+## What the numbers say
+
+**Short charts are a coin toss that charges a fee.** On 15 minute charts the signals won 48% to 49% of the time. Stops there are so tight that fees took about 0.4 of the amount risked on every trade. The tighter the stop, the more a fixed fee costs against it.
+
+**The daily buy earned its place.** It beat the control by 6 percentage points. Since 2023 it won 55.1% of 683 cases, so the edge has been smaller recently. We compared ten groups, and one of ten can stand out partly by luck.
+
+**The 4 hour buy was right a little more often, but fees took it.** It beat the control by about 3 points and still averaged close to zero.
+
+**Selling crypto on weekly signals was a bad idea.** Only 33.8% worked. These assets mostly rose over the period, and selling against that lost.
+
+**The weekly buy looks good for the wrong reason.** It won 58.5%, but entering on any week won 56.5%. That is the market rising, not the signal.
+
+## What this does not prove
+
+- These coins are the ones that survived. Coins that collapsed are not in the set, which makes every buy result look better than it would have felt.
+- Coins move together, so the cases are not independent. The real uncertainty is wider than the ranges in the data file.
+- It covers crypto and tokenised gold. We did not test stocks.
+- Prices are from public Binance candles, and a real order can fill at a worse price.
+- Past results do not tell you what the next signal will do. This is information, not financial advice.
+
+## How we use this in the app
+
+The Smart read on each chart in WalletLens shows the odds measured on that asset's own past candles, instead of a confidence score we made up. If the honest number is 49%, it says 49%.
+
+If you take one thing from this: slow down. Look at the daily chart, decide your stop before you enter, and treat any signal on a 15 minute chart as noise. Our guide to [RSI and MACD](/blog/rsi-macd-explained-for-crypto) explains the indicators, and [setting profit targets](/blog/how-to-set-crypto-profit-targets) covers the exit.
+
+## The data
+
+Download the full results as [JSON](https://walletlens.live/research/signal-study.json) or [CSV](https://walletlens.live/research/signal-study.csv). You can quote them freely with a link to this page.
+`,
+  },
+  {
     slug: 'how-to-track-sell-targets-and-plan-your-exit-strategy',
     title: 'How to Track Sell Targets and Plan Your Exit Strategy',
     date: 'August 2026',
@@ -182,7 +251,7 @@ Because crypto trades around the clock and you might buy fractional amounts acro
 
 **Dedicated portfolio trackers** solve both problems, but many require an account, ask for your email, or even request exchange API keys — which raises real privacy concerns.
 
-A genuinely beginner-friendly option is [walletlens.live](https://walletlens.live), which runs entirely in your browser with no account or login required. Your data never leaves your device. You can add your first trade in under a minute — manually, by voice (say "I bought 0.5 ETH at 3200"), or by uploading a screenshot or CSV file from your broker.
+A genuinely beginner-friendly option is [walletlens.live](https://walletlens.live), which runs entirely in your browser with no account or login required. Your portfolio is stored on your device. You can add your first trade in under a minute — manually, by voice (say "I bought 0.5 ETH at 3200"), or by uploading a screenshot or CSV file from your broker.
 
 ## How to Add Your First Trades
 
@@ -420,7 +489,7 @@ The challenge for most investors in 2026 is that dividends arrive from many diff
 
 A tool like [walletlens.live](https://walletlens.live) lets you track stocks, ETFs, crypto, gold, real estate, and cash in a single net-worth dashboard — with cost basis, unrealised P&L, and allocation percentages all visible at once. While dividend income entries can be logged manually as cash transactions (adding to your cash or cash-equivalent allocation), the unified view means you are always comparing apples to apples: a dividend ETF's sluggish price gain sits next to a high-flying crypto position, and you can see the full picture rather than just the flashy headline number.
 
-Because WalletLens is entirely local-first — no account, no server, no data ever leaving your browser — you can record detailed financial information, including dividend amounts and dates, without worrying about a third party storing your holdings data.
+Because WalletLens is entirely local-first — no account, and your records stored in your own browser — you can record detailed financial information, including dividend amounts and dates, without worrying about a third party storing your holdings data.
 
 ## DRIP and Cost Basis: The Hidden Complexity
 
@@ -624,7 +693,7 @@ For anyone holding assets in more than one place, or holding a mix of crypto, st
 
 ## How WalletLens Approaches Performance Tracking
 
-[walletlens.live](https://walletlens.live) is built around the idea that you should see your full financial picture — including unrealized P&L, average cost basis, and allocation breakdown — in one place, without handing your data to anyone. Everything runs locally in your browser. There is no account, no login, and nothing is sent to a server.
+[walletlens.live](https://walletlens.live) is built around the idea that you should see your full financial picture — including unrealized P&L, average cost basis, and allocation breakdown — in one place, without handing your data to anyone. Everything runs locally in your browser. There is no account and no login.
 
 When you log a trade — whether you type it, use the voice input ("I bought 0.5 ETH at $3,200"), or import from a CSV — WalletLens calculates your blended average cost basis automatically across every buy. The allocation donut chart updates in real time, so you can see at a glance whether your portfolio has drifted from your intended split.
 
@@ -1104,7 +1173,7 @@ Voice import recognises:
 
 ## English and Arabic support
 
-WalletLens is the only portfolio tracker with voice import in Arabic as well as English. The Arabic version handles Arabic number words, fractional expressions, and asset name transliterations. Arabic-speaking users can access the Arabic voice import page at walletlens.live/ar/add-holdings-by-voice.
+WalletLens takes voice import in Arabic as well as English. The Arabic version handles Arabic number words, fractional expressions, and asset name transliterations. Arabic-speaking users can access the Arabic voice import page at walletlens.live/ar/add-holdings-by-voice.
 
 ## Voice vs screenshot vs manual entry
 
@@ -2499,7 +2568,7 @@ Here's a perspective shift that many investors don't consider: **you don't have 
 
 The privacy-conscious approach is to track your portfolio locally, entering trades manually — or using smarter import options — without ever exposing an API key to a third party. Yes, it takes a few extra minutes when you make a trade. But the security trade-off is significant.
 
-[walletlens.live](https://walletlens.live) is built entirely around this philosophy. It is 100% local-first: all your data lives in your browser, nothing is sent to any server, and there is no account, no login, and no email required. Because there's no server storing your holdings, there's nothing to breach.
+[walletlens.live](https://walletlens.live) is built entirely around this philosophy. It is 100% local-first: your portfolio lives in your browser, optional features such as AI analysis send only what they need, and there is no account, no login, and no email required. Because there's no central database of holdings, there's nothing to breach.
 
 Instead of API sync, WalletLens offers several ways to get data in quickly:
 
@@ -2896,7 +2965,9 @@ You do not have to compute any of this by hand. [WalletLens](https://walletlens.
 ## Conclusion
 
 RSI tells you how fast price is moving relative to its own history; MACD tells you how short-term momentum relates to the longer trend. Both are useful, both are widely misread, and both are dangerous in isolation — RSI because "overbought" can stay overbought, MACD because it lags and whipsaws in flat markets. Learn what they measure, watch for divergence and crossovers as *hints* rather than commands, and always confirm with trend, volume, and context. Used with judgement, they sharpen your reading of a chart. Used as blinking buy/sell lights, they will eventually cost you.
-    `
+
+How often do signals built on these indicators work? We [tested our own on about 130,000 cases](/blog/do-buy-sell-signals-work-backtest) and published the results, including where they did no better than chance.
+`
   },
   {
     slug: 'what-is-the-magic-indicator-walletlens',
@@ -3167,7 +3238,7 @@ Keep your own priority in mind as you read — the "best" alternative depends en
 - **Free, with no paid tier** — versus Kubera's annual fee or Empower's paid advisory model.
 - **No account and no bank login** — you add holdings by typing, voice, or CSV import, so no credentials are ever shared, versus the credential-linking both rely on.
 - **Every asset class** — crypto, US stocks and ETFs, gold, silver, cash and FX in one live net-worth total.
-- **Private by design** — data is stored only in your browser; nothing is sent to a server.
+- **Private by design** — your portfolio is stored in your browser, and optional features send only what they need.
 - **AI analysis included** — a portfolio health score, risk scan and the Magic Indicator, computed on-device.
 
 The honest trade-off: because WalletLens does not link your accounts, balances do not sync automatically — you update holdings yourself, which is also what makes it private. For many people that is a worthwhile exchange; for someone who wants fully automatic bank syncing above all, a linked tool like Empower may fit better.
@@ -3313,7 +3384,7 @@ The real advantage of WalletLens over an exchange app is the **full net-worth vi
 
 ## Privacy and No Account Required
 
-WalletLens stores all your data in your browser's local storage. Nothing is sent to a server, and no account is ever created. If you clear your browser data you lose your entries, so use the CSV export to keep a backup.
+WalletLens stores all your data in your browser's local storage. No account is ever created. If you clear your browser data you lose your entries, so use the CSV export to keep a backup.
 
 To get started, visit [walletlens.live](https://walletlens.live) or open the [Bitcoin tracker page](/track/bitcoin) directly — free, no account needed.
     `
@@ -4182,7 +4253,7 @@ This is where dedicated tools earn their place. [WalletLens](https://walletlens.
 
 What makes it particularly useful for this specific problem is the combination of live prices and your own trade data. You enter your buys and sells (manually, by voice, via screenshot, or through CSV import), and WalletLens continuously recalculates your average cost basis and unrealized P&L against real-time market prices. You always see a current number, not a stale one.
 
-Crucially, everything runs locally in your browser. No account, no login, no data sent to any server. Your cost basis figures — which reveal a lot about your financial life — never leave your device.
+Crucially, everything runs locally in your browser. No account and no login. Your cost basis figures, which reveal a lot about your financial life, are stored on your device.
 
 ## Reading Your Unrealized P&L Across Asset Classes
 

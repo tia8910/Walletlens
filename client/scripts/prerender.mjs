@@ -24,6 +24,9 @@ import { AR_POSTS } from '../src/data/arabicBlog.js'
 import { buildLandings, LANDING_ROUTES } from './landings/build.mjs'
 import { publishedVideos } from '../src/data/academyVideos.js'
 import { videoHub, llmsVideoSection } from './videoSeo.mjs'
+import { makeLedger, loadLedger, saveLedger, writeMarkdownTwins, writeFacts, writeStudy } from './seoOutput.mjs'
+import { privacy } from '../src/legal/privacy.js'
+import { terms } from '../src/legal/terms.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIST = resolve(__dirname, '..', 'dist')
@@ -31,8 +34,24 @@ const PUBLIC = resolve(__dirname, '..', 'public')
 const ORIGIN = 'https://walletlens.live'
 const OG_IMAGE = `${ORIGIN}/og-image.png`
 const TODAY = new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+const ledger = makeLedger(loadLedger(), TODAY)
 
 const template = readFileSync(resolve(DIST, 'index.html'), 'utf8')
+
+// Top 25 track pages to index — the highest-traffic assets across crypto,
+// stocks and metals.  Remaining track pages stay noindex to avoid scaled-
+// content flags while still passing link equity (follow).
+const TOP_INDEXED_SLUGS = new Set([
+  // Crypto — top 15 by market cap
+  'bitcoin', 'ethereum', 'solana', 'xrp', 'bnb', 'cardano', 'dogecoin',
+  'polkadot', 'chainlink', 'litecoin', 'avalanche', 'polygon', 'tron',
+  'uniswap', 'near',
+  // Stocks — top 5 names + 3 ETFs
+  'apple-stock', 'microsoft-stock', 'nvidia-stock', 'tesla-stock', 'amazon-stock',
+  'sp500-etf', 'nasdaq-etf', 'voo-etf',
+  // Metals — all 3
+  'gold', 'silver', 'platinum',
+])
 
 // ── helpers ────────────────────────────────────────────────────────────────
 const esc = (s = '') => String(s)
@@ -164,6 +183,7 @@ function buildPage({ path, canonicalOverride, title, description, bodyHtml, json
   const canonUrl = ORIGIN + withSlash(canonicalOverride || path)
   const pageUrl  = ORIGIN + withSlash(path)
   description = clampDesc(description)
+  modified = modified || ledger.date(path, [title, description, bodyHtml].join('\n'))
   let html = template
   if (lang !== 'en' || dir !== 'ltr') {
     html = html.replace(/<html[^>]*>/, `<html lang="${lang}" dir="${dir}">`)
@@ -218,7 +238,7 @@ function buildPage({ path, canonicalOverride, title, description, bodyHtml, json
   // Freshness: every page states when it was last modified. Article pages
   // already carry their own dates in their Article JSON-LD.
   if (ogType !== 'article') {
-    const page = { '@context': 'https://schema.org', '@type': 'WebPage', url: canonUrl, name: title, inLanguage: lang, dateModified: (modified || TODAY).slice(0, 10) }
+    const page = { '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${canonUrl}#page`, url: canonUrl, name: title, inLanguage: lang, dateModified: modified.slice(0, 10), isPartOf: { '@id': `${ORIGIN}/#site` }, publisher: { '@id': `${ORIGIN}/#org` } }
     jsonLd = [...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []), page]
   }
   if (jsonLd) {
@@ -237,7 +257,7 @@ function buildPage({ path, canonicalOverride, title, description, bodyHtml, json
   // Semantic landmarks, so crawlers and AI readers see a page with a site
   // nav, one article split into titled sections, and a dated footer rather
   // than a run of loose headings in a div.
-  const updated = (modified || TODAY).slice(0, 10)
+  const updated = modified.slice(0, 10)
   const ar = lang === 'ar'
   const seoNav = `<header><nav aria-label="WalletLens"><a href="/">WalletLens</a> · <a href="/dashboard/">${ar ? 'لوحة التحكم' : 'Dashboard'}</a> · <a href="/blog/">${ar ? 'المدونة' : 'Blog'}</a> · <a href="/faq/">${ar ? 'الأسئلة الشائعة' : 'FAQ'}</a> · <a href="/about/">${ar ? 'من نحن' : 'About'}</a></nav></header>`
   const seoFooter = `<footer><p>${ar ? 'آخر تحديث' : 'Last updated'} <time datetime="${updated}">${humanDate(updated, ar)}</time> · WalletLens</p></footer>`
@@ -290,7 +310,8 @@ function hreflangPair(enPath, arPath) {
 // and AI answer engines can extract clean, citable Q&A.
 //   faqs: [{ q, a }]  →  { html, jsonLd }
 function faqBlock(faqs) {
-  const html = `<h2>Frequently asked questions</h2>\n` + faqs.map(f =>
+  const heading = /[\u0600-\u06ff]/.test(faqs[0]?.q || '') ? 'الأسئلة الشائعة' : 'Frequently asked questions'
+  const html = `<h2>${heading}</h2>\n` + faqs.map(f =>
     `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`
   ).join('\n')
   const jsonLd = {
@@ -424,7 +445,7 @@ const ecoFaq = faqBlock([
   { q: "Do the three apps share one portfolio?",
     a: "The web app and the Android app read the same store on the device. The Chrome extension keeps a mirrored copy so it can show your total without loading a page, refreshed whenever you open walletlens.live. Moving between devices goes through the encrypted Google Drive backup, which WalletLens keeps current for you." },
   { q: "Do I have to remember to back up?",
-    a: "No. Connect Google Drive once and WalletLens keeps the backup current by itself, shortly after you make a change and again when you open the app after time away. It skips the upload when nothing has changed, and it renews its own access in the background so it never quietly stops. The file is encrypted on your device before it is uploaded, into a folder you own, and you hold the passphrase." },
+    a: "No. Connect Google Drive once and WalletLens keeps the backup current by itself, shortly after you make a change and again when you open the app after time away. It skips the upload when nothing has changed, and it renews its own access in the background so it never quietly stops. The file is encrypted on your device before it is uploaded, into a folder you own, and you hold the passphrase. If you ask for a backup by email instead, that email contains your whole portfolio." },
   { q: "Will it tell me when something moves?",
     a: "The Android app sends price moves, round-number levels, your own targets, seven-day trend switches on your crypto, news naming what you hold, a daily digest and zakat reminders. Notifications arrive with the app closed, and each opens straight to that asset." },
   { q: "Is there an iPhone app?",
@@ -446,8 +467,8 @@ const ecoBody = `
 
 <h2>Exactly what leaves your device</h2>
 <p><strong>Sent by default:</strong> a ticker symbol, so a public price feed can quote it. BTC, ETH, AAPL, XAU, and nothing beside it.</p>
-<p><strong>Sent only if you switch it on:</strong> price alerts send the tickers you hold so they can be watched for you; screenshot import sends the picture you chose; Portfolio Guardian sends your heirs&rsquo; email addresses and a snapshot for them; the weekly email sends your address and your total. Each is off until you turn it on, each can be turned back off, and none is needed to use WalletLens as a tracker.</p>
-<p><strong>Never sent, whatever you switch on:</strong> your transaction history, your notes, a password, a bank or brokerage connection, or an account, because there isn&rsquo;t one. A backup goes to your own Google Drive, encrypted on the device before it leaves, and you hold the passphrase. Every feature above that sends anything is named, and each one can be turned back off.</p>
+<p><strong>Sent only if you switch it on:</strong> AI analysis sends your holdings and their values to be analysed, with no name attached; voice entry sends the sentence you spoke; price alerts send the assets you watch and your targets; Portfolio Guardian sends your heirs&rsquo; email addresses and a snapshot for them; the weekly email sends your address, your total and your largest holdings. Each is off until you turn it on, each can be turned back off, and none is needed to use WalletLens as a tracker.</p>
+<p><strong>Never asked for:</strong> a password, a bank or brokerage connection, or an account, because there isn&rsquo;t one. A backup goes to your own Google Drive, encrypted on the device before it leaves, and you hold the passphrase. If you ask for a backup by email instead, that email contains your whole portfolio. Every feature above that sends anything is named, and each one can be turned back off.</p>
 
 <h2>What most trackers leave out</h2>
 <p>Your net worth is a house, a pension, some shares, a little gold and whatever crypto you hold, and it only means anything once it sits in one figure. Trackers like Kubera and Empower charge a subscription for that all-asset view; CoinStats and Delta cover crypto and stop there.</p>
@@ -575,10 +596,14 @@ const cryptoStockBody = `
 <h2>How WalletLens tracks both</h2>
 <ul>
 <li><strong>Crypto:</strong> 10,000+ coins with live prices — <a href="/track/bitcoin">Bitcoin</a>, <a href="/track/ethereum">Ethereum</a>, <a href="/track/solana">Solana</a> and more.</li>
-<li><strong>US stocks &amp; ETFs:</strong> live quotes for <a href="/track/apple">Apple</a>, <a href="/track/tesla">Tesla</a>, <a href="/track/nvidia">Nvidia</a> and thousands more.</li>
+<li><strong>US stocks &amp; ETFs:</strong> live quotes for <a href="/track/apple-stock">Apple</a>, <a href="/track/tesla-stock">Tesla</a>, <a href="/track/nvidia-stock">Nvidia</a> and thousands more.</li>
 <li><strong>Gold, silver, cash &amp; FX:</strong> round out your full net worth in the same dashboard.</li>
 <li><strong>Fast import:</strong> <a href="/import-portfolio-from-screenshot">snap a screenshot</a> of your exchange or broker, or <a href="/add-holdings-by-voice">add holdings by voice</a> — no typing.</li>
 <li><strong>AI analysis:</strong> a health score, diversification grade and risk scan across crypto and stocks together, computed on your device.</li>
+</ul>
+<h2>Track one asset</h2>
+<ul>
+${ALL_TRACK_ASSETS.filter(c => TOP_INDEXED_SLUGS.has(c.slug)).map(c => `<li><a href="/track/${c.slug}">${esc(c.name)}${c.name.includes(`(${c.symbol})`) ? '' : ` (${esc(c.symbol)})`}</a></li>`).join('\n')}
 </ul>
 <h2>Free, private, no account</h2>
 <p>WalletLens is 100% free with no paid tier, requires no sign-up or email, and stores your portfolio in your browser — never on a server. It's a private alternative to CoinStats, Delta, Kubera and Empower that covers <em>both</em> crypto and stocks.</p>
@@ -650,7 +675,7 @@ write('/portfolio-tracker-no-account', buildPage({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
       mainEntity: [
-        { '@type': 'Question', name: 'Is there a portfolio tracker that needs no account?', acceptedAnswer: { '@type': 'Answer', text: 'Yes — WalletLens requires no account, no sign-up and no email. Open it and start tracking immediately. Your portfolio is stored in your browser and never sent to a server.' } },
+        { '@type': 'Question', name: 'Is there a portfolio tracker that needs no account?', acceptedAnswer: { '@type': 'Answer', text: 'Yes — WalletLens requires no account, no sign-up and no email. Open it and start tracking immediately. Your portfolio is stored in your browser, and optional features send only what they need.' } },
         { '@type': 'Question', name: 'Is a no-account portfolio tracker safe?', acceptedAnswer: { '@type': 'Answer', text: 'It is safer in one key way: with no account database, there is no central store of users\\u2019 net worth for attackers to breach. Your data stays on your own device.' } },
         { '@type': 'Question', name: 'Can I back up my portfolio if there is no account?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. WalletLens lets you export your whole portfolio as a single shareable backup code or an Excel/CSV file, and import it on any device — so you keep your data without an account.' } },
       ],
@@ -787,7 +812,7 @@ write('/investment-management-app', buildPage({
   ])
   const body = `
 <h1>Import Your Portfolio From a Screenshot</h1>
-<p>WalletLens is the only free net-worth tracker that can build your entire portfolio from a <strong>screenshot</strong>. Photograph or capture your holdings on any exchange, broker or wallet app, and WalletLens reads the image right on your device — extracting every asset, quantity and price automatically. No manual entry. No CSV. No account. No API key. Just a picture.</p>
+<p>WalletLens is a free net-worth tracker that can build your entire portfolio from a <strong>screenshot</strong>. Photograph or capture your holdings on any exchange, broker or wallet app, and WalletLens reads the image right on your device — extracting every asset, quantity and price automatically. No manual entry. No CSV. No account. No API key. Just a picture.</p>
 <p><a href="/dashboard">Try screenshot import free →</a></p>
 
 <h2>Why screenshot import changes how people track portfolios</h2>
@@ -901,7 +926,7 @@ ${faq.html}
   ])
   const body = `
 <h1>Add Your Holdings by Voice</h1>
-<p>WalletLens is the only free net-worth tracker you can update just by <strong>speaking</strong>. Say your trades out loud — "I bought half a Bitcoin at 65K and twenty Apple shares at 185" — and WalletLens AI turns your speech into structured portfolio entries automatically. Works in <strong>English and Arabic</strong>. No typing, no spreadsheet, no account.</p>
+<p>WalletLens is a free net-worth tracker you can update just by <strong>speaking</strong>. Say your trades out loud — "I bought half a Bitcoin at 65K and twenty Apple shares at 185" — and WalletLens AI turns your speech into structured portfolio entries automatically. Works in <strong>English and Arabic</strong>. No typing, no spreadsheet, no account.</p>
 <p><a href="/dashboard">Try voice import free →</a></p>
 
 <h2>Why voice is the fastest way to log a trade</h2>
@@ -1218,7 +1243,7 @@ ${arFaq.html}
 // Arabic free-net-worth-tracker landing
 {
   const arFaq = faqBlock(AR_LANDING.faq)
-  const body = `<h1>${esc(AR_LANDING.h1)}</h1>\n${AR_LANDING.bodyHtml}\n${arFaq.html}\n<p><a href="/ar/import-portfolio-from-screenshot">الاستيراد من لقطة شاشة</a> · <a href="/ar/add-holdings-by-voice">الإضافة بالصوت</a> · <a href="/free-net-worth-tracker">English</a></p>`
+  const body = `<h1>${esc(AR_LANDING.h1)}</h1>\n${AR_LANDING.bodyHtml}\n${arFaq.html}\n<h2>مقالات بالعربية</h2>\n<ul>${AR_POSTS.map(a => `<li><a href="/ar/blog/${a.slug}">${esc(a.title)}</a></li>`).join('')}</ul>\n<p><a href="/ar/import-portfolio-from-screenshot">الاستيراد من لقطة شاشة</a> · <a href="/ar/add-holdings-by-voice">الإضافة بالصوت</a> · <a href="/free-net-worth-tracker">English</a></p>`
   write('/ar/free-net-worth-tracker', buildPage({
     path: '/ar/free-net-worth-tracker',
     title: AR_LANDING.title,
@@ -1287,20 +1312,6 @@ ${arFaq.html}
 }
 console.log(`Prerendered Arabic pages (features + landing + ${Object.keys(AR_COMPARISONS).length} /vs).`)
 
-// Top 25 track pages to index — the highest-traffic assets across crypto,
-// stocks and metals.  Remaining track pages stay noindex to avoid scaled-
-// content flags while still passing link equity (follow).
-const TOP_INDEXED_SLUGS = new Set([
-  // Crypto — top 15 by market cap
-  'bitcoin', 'ethereum', 'solana', 'xrp', 'bnb', 'cardano', 'dogecoin',
-  'polkadot', 'chainlink', 'litecoin', 'avalanche', 'polygon', 'tron',
-  'uniswap', 'near',
-  // Stocks — top 5 names + 3 ETFs
-  'apple-stock', 'microsoft-stock', 'nvidia-stock', 'tesla-stock', 'amazon-stock',
-  'sp500-etf', 'nasdaq-etf', 'voo-etf',
-  // Metals — all 3
-  'gold', 'silver', 'platinum',
-])
 
 // ── Per-asset landing pages (/track/:slug) ───────────────────────────────────
 // Programmatic SEO: one focused page per top asset targeting "[asset] portfolio
@@ -1343,7 +1354,7 @@ for (const c of ALL_TRACK_ASSETS) {
     ? `<li><strong>No brokerage login needed</strong> — enter holdings manually; your data stays on your device.</li>`
     : isMetal
     ? `<li><strong>No dealer login needed</strong> — enter your holdings manually; your data stays on your device.</li>`
-    : `<li><strong>Private by design</strong> — your holdings never leave your device; no exchange API keys required.</li>`
+    : `<li><strong>Private by design</strong> — your holdings are stored on your device; no exchange API keys required.</li>`
 
   const aiBullet = isCrypto
     ? `<li><strong>AI analysis</strong> — a health score, risk scan and the Magic Indicator direction for ${esc(c.symbol)}.</li>`
@@ -1359,10 +1370,10 @@ for (const c of ALL_TRACK_ASSETS) {
   // not followed by "Stock (VOO)" as well.
   const namesTicker = c.name.includes(`(${c.symbol})`)
   const pageTitle = isStock
-    ? (namesTicker ? `Track ${c.name} Free — No Account | WalletLens` : `Track ${c.name} Stock (${c.symbol}) Free — No Account | WalletLens`)
+    ? (namesTicker ? `Track ${c.name} Free, No Account | WalletLens` : `Track ${c.name} Stock (${c.symbol}) Free, No Account | WalletLens`)
     : isMetal
-    ? `Track ${c.name} (${c.symbol}) Price Free — No Account | WalletLens`
-    : `Track ${c.name} (${c.symbol}) Free — No Account Portfolio Tracker | WalletLens`
+    ? `Track ${c.name} (${c.symbol}) Price Free, No Account | WalletLens`
+    : `Track ${c.name} (${c.symbol}) Free, No Account | WalletLens`
 
   const pageDesc = isStock
     ? `Track your ${c.name} (${c.symbol}) shares free on WalletLens — live price, cost basis and P&L alongside your whole net worth. No account, no brokerage login, data stays on your device.`
@@ -1729,6 +1740,10 @@ ${POSTS.map(p => `
   <p><em>${esc(p.date)} · ${esc(p.readTime)}</em></p>
   <p>${esc(p.summary)}</p>
 </article>`).join('\n')}
+<h2>Investing terms, explained</h2>
+<ul>
+${GLOSSARY.map(t => `<li><a href="/learn/${t.slug}">${esc(t.term)}</a></li>`).join('\n')}
+</ul>
 `
 write('/blog', buildPage({
   path: '/blog',
@@ -1737,6 +1752,7 @@ write('/blog', buildPage({
   bodyHtml: blogBody,
 }))
 
+const STUDY_SLUG = 'do-buy-sell-signals-work-backtest'
 // ── Individual posts ─────────────────────────────────────────────────────────
 for (const p of POSTS) {
   const articleHtml = `
@@ -1746,6 +1762,7 @@ for (const p of POSTS) {
   <p>${esc(p.summary)}</p>
   ${mdToHtml(p.content)}
   <p><a href="/dashboard">Start tracking your portfolio for free with WalletLens →</a></p>
+  ${AR_POSTS.some(a => a.slug === p.slug) ? `<p><a href="/ar/blog/${p.slug}" hreflang="ar" lang="ar">اقرأ هذا المقال بالعربية</a></p>` : ''}
   <nav aria-label="Related articles">
     <h2>Keep reading</h2>
     <ul>
@@ -1764,12 +1781,13 @@ ${relatedPosts(p.slug, 3).map(r => `      <li><a href="/blog/${r.slug}">${esc(r.
       image: OG_IMAGE,
       datePublished: iso,
       dateModified: iso,
-      author: { '@type': 'Organization', name: 'WalletLens', url: ORIGIN },
+      author: { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'WalletLens', url: ORIGIN },
       publisher: {
         '@type': 'Organization',
+        '@id': `${ORIGIN}/#org`,
         name: 'WalletLens',
         url: ORIGIN,
-        logo: { '@type': 'ImageObject', url: `${ORIGIN}/icon-512.svg` },
+        logo: { '@type': 'ImageObject', url: `${ORIGIN}/icon-512.png` },
       },
       mainEntityOfPage: `${ORIGIN}/blog/${p.slug}/`,
       url: `${ORIGIN}/blog/${p.slug}/`,
@@ -1787,6 +1805,7 @@ ${relatedPosts(p.slug, 3).map(r => `      <li><a href="/blog/${r.slug}">${esc(r.
     },
   ]
   const hasAr = AR_POSTS.some(a => a.slug === p.slug)
+  if (p.slug === STUDY_SLUG) jsonLd.push(writeStudy(DIST, ORIGIN, `${ORIGIN}/blog/${p.slug}/`))
   write('/blog/' + p.slug, buildPage({
     path: '/blog/' + p.slug,
     title: brandTitle(p.seoTitle || p.title),
@@ -1800,6 +1819,8 @@ ${relatedPosts(p.slug, 3).map(r => `      <li><a href="/blog/${r.slug}">${esc(r.
   }))
 }
 
+// The next four Arabic articles, wrapping round, so every one is linked.
+const arNext = (slug) => { const i = AR_POSTS.findIndex(a => a.slug === slug); return [1, 2, 3, 4].map(k => AR_POSTS[(i + k) % AR_POSTS.length]) }
 // Arabic blog articles (/ar/blog/:slug) — net-worth guides translated to Arabic.
 for (const p of AR_POSTS) {
   const articleHtml = `
@@ -1810,6 +1831,12 @@ for (const p of AR_POSTS) {
   ${mdToHtml(p.content)}
   <p><a href="/dashboard">ابدأ تتبّع محفظتك مجاناً مع WalletLens ←</a></p>
   <p><a href="/ar/free-net-worth-tracker">متتبّع الثروة المجاني</a> · <a href="/blog/${p.slug}">English</a></p>
+  <nav aria-label="مقالات أخرى">
+    <h2>مقالات أخرى</h2>
+    <ul>
+${arNext(p.slug).map(r => `      <li><a href="/ar/blog/${r.slug}">${esc(r.title)}</a></li>`).join('\n')}
+    </ul>
+  </nav>
 </article>`
   // Stable real date — regenerating datePublished every build reads as
   // fake-freshness spam to Google.
@@ -1824,12 +1851,13 @@ for (const p of AR_POSTS) {
       image: OG_IMAGE,
       datePublished: iso,
       dateModified: iso,
-      author: { '@type': 'Organization', name: 'WalletLens', url: ORIGIN },
+      author: { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'WalletLens', url: ORIGIN },
       publisher: {
         '@type': 'Organization',
+        '@id': `${ORIGIN}/#org`,
         name: 'WalletLens',
         url: ORIGIN,
-        logo: { '@type': 'ImageObject', url: `${ORIGIN}/icon-512.svg` },
+        logo: { '@type': 'ImageObject', url: `${ORIGIN}/icon-512.png` },
       },
       mainEntityOfPage: `${ORIGIN}/ar/blog/${p.slug}/`,
       url: `${ORIGIN}/ar/blog/${p.slug}/`,
@@ -1866,21 +1894,21 @@ const aboutFaqs = [
   { q: 'Do I need an account or email to use it?',
     a: 'No. There is no sign-up, no email, and no password. You open the app and start tracking immediately, so there is nothing to hack, leak, or lock you out of.' },
   { q: 'Where is my portfolio data stored?',
-    a: "Entirely in your own browser's localStorage on your device. WalletLens has no backend database and no database of user portfolios. Your holdings stay on your device unless you export a backup or run an optional AI feature, which processes a transient snapshot and stores nothing." },
+    a: "In your own browser's storage, on your device. WalletLens keeps no database of user portfolios. Data leaves the device only when you use an optional feature that needs it, such as AI analysis, voice entry, email reports, alerts, Portfolio Guardian or a backup, and the privacy policy lists what each one sends." },
   { q: 'What assets can I track in one place?',
     a: 'Crypto (10,000+ coins), US stocks and ETFs, gold, silver, platinum, fiat currencies, cash, and bonds — all in a single net worth dashboard with live prices, cost basis, and profit/loss.' },
   { q: 'How is WalletLens different from CoinStats, Empower, or Kubera?',
-    a: 'Most trackers focus only on crypto, charge a subscription, require exchange or bank logins, or store your data on their servers. WalletLens covers every asset class, is free forever, needs no logins, and keeps all data on your device.' },
+    a: 'Most trackers focus only on crypto, charge a subscription, require exchange or bank logins, or store your data on their servers. WalletLens covers every asset class, is free forever, needs no logins, and stores your portfolio on your device.' },
   { q: 'Can I use WalletLens on my phone?',
     a: 'Yes. WalletLens is a Progressive Web App (PWA) — install it to your home screen on iOS, Android, or desktop for a fast, app-like experience that works offline.' },
 ]
 write('/about', buildPage({
   path: '/about',
   title: 'About WalletLens — Free Private Investment Management App',
-  description: 'WalletLens is a free, private investment management app — crypto, stocks, gold, silver, cash & FX in one portfolio, with signals, risk tools and AI analysis. No account, no server, no data collection. Learn what it does, who it is for, and how it compares.',
+  description: 'WalletLens is a free, private investment management app — crypto, stocks, gold, silver, cash & FX in one portfolio, with signals, risk tools and AI analysis. No account. Learn what it does, who it is for, and how it compares.',
   bodyHtml: `
 <h1>About WalletLens — The Free, Private Net Worth Tracker</h1>
-<p>WalletLens is a free net worth tracker and all-asset portfolio manager that runs entirely in your browser. Track every investment you own — crypto, US stocks, ETFs, gold, silver, fiat currencies, cash, and bonds — in one unified dashboard, with no account, no email, and no server, so your holdings never leave your device.</p>
+<p>WalletLens is a free net worth tracker and all-asset portfolio manager that runs entirely in your browser. Track every investment you own — crypto, US stocks, ETFs, gold, silver, fiat currencies, cash, and bonds — in one unified dashboard, with no account, no email and no bank link. Your portfolio is stored on your device.</p>
 <h2>What we built</h2>
 <p>A single dashboard for your entire net worth: crypto, US stocks &amp; ETFs, gold, silver, platinum, fiat currencies, bonds, and any other asset. Live prices, cost-basis tracking, profit &amp; loss, allocation donut, multi-target sell plans, a Bitcoin whale tracker, and on-device AI analysis — all free, forever.</p>
 <h2>Who WalletLens is for</h2>
@@ -1890,10 +1918,11 @@ write('/about', buildPage({
 <li>Anyone who wants a free net worth tracker with no subscription, trial, or credit card.</li>
 <li>DIY investors who want cost-basis tracking, profit targets, and clear P&amp;L without a spreadsheet.</li>
 </ul>
+<p>See also <a href="/vision">our vision</a> and <a href="/blog/do-buy-sell-signals-work-backtest">our own test of buy and sell signals</a>.</p>
 <h2>Why local-first?</h2>
 <p>Every portfolio tracker we tried asked us to hand over our holdings to a server, connect exchange API keys, or create an account. We didn't want to make that trade-off. WalletLens stores your data in your browser's localStorage and exports it as a single backup code you control.</p>
 <h2>Privacy by design</h2>
-<p>There is no backend database. There is no login because there is nothing to log into. The only external calls are to public price APIs (CoinGecko, Binance, Stooq, Gold-API) and, optionally, the Anthropic API for AI analysis — both called directly from your browser with no intermediary server.</p>
+<p>There is no login and no database of portfolios. To show prices the app asks public price services about the assets you view. Optional features that need a server, such as AI analysis, voice entry, alerts and Portfolio Guardian, send only what they need. The <a href="/privacy">privacy policy</a> lists exactly what each one sends.</p>
 <h2>Frequently asked questions</h2>
 ${aboutFaqs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}</p>`).join('\n')}
 <p><a href="/dashboard">Open WalletLens free</a> · <a href="/free-net-worth-tracker">Free net worth tracker comparison</a> · <a href="/blog/best-free-net-worth-tracker">Best free net worth tracker guide</a> · <a href="/blog">Read the blog</a> · <a href="/privacy">Privacy Policy</a> · <a href="mailto:contact@walletlens.live">contact@walletlens.live</a></p>
@@ -1933,15 +1962,15 @@ const faqPageSections = [
   ]},
   { title: 'Privacy & Data', faqs: [
     { q: 'Where is my portfolio data stored?',
-      a: "Entirely in your own browser's localStorage on your device. WalletLens has no backend database and no database of user portfolios. Your holdings stay on your device unless you export a backup or run an optional AI feature, which processes a transient snapshot and stores nothing." },
+      a: "In your own browser's storage, on your device. WalletLens keeps no database of user portfolios. Data leaves the device only when you use an optional feature that needs it, such as AI analysis, voice entry, email reports, alerts, Portfolio Guardian or a backup, and the privacy policy lists what each one sends." },
     { q: 'Can WalletLens see my portfolio?',
-      a: 'No. The only network calls the app makes are to public price APIs (CoinGecko, Binance, Stooq, Gold-API and similar) to fetch market prices, and those requests never include your holdings, amounts, or any identity. Optional AI analysis sends only anonymous aggregates.' },
+      a: "Not by default. To show prices the app asks public price services (CoinGecko, Binance, Stooq, Gold-API and similar) about the assets you view, never about your amounts or transactions. If you run the optional AI analysis, your holdings, their values and profit or loss are sent to be analysed, with no name or account attached, and are not kept afterwards." },
     { q: 'How do I back up my portfolio?',
       a: 'Open Settings → Backup and copy your WLZ backup code (or show it as a QR code). The code is a compressed snapshot of your whole portfolio. Store it somewhere safe — because there is no cloud account, the backup code is the only way to restore your data if you clear your browser.' },
     { q: 'How do I move my portfolio to a new device?',
       a: 'Export a backup code (or QR) on the old device, then paste or scan it on the new one. The import takes seconds and nothing passes through any server.' },
     { q: 'How do I delete all my data?',
-      a: "Clearing your browser's site data for walletlens.live removes everything, because everything lives in your browser. There is no server-side copy to ask us to delete." },
+      a: "Clearing your browser's site data for walletlens.live removes everything, because your portfolio lives in your browser. If you switched on email reports, alerts or Portfolio Guardian, turn them off first: that deletes the record each one keeps." },
   ]},
   { title: 'Assets & Prices', faqs: [
     { q: 'What assets can I track in one place?',
@@ -1961,13 +1990,13 @@ const faqPageSections = [
     { q: 'What is the voice import?',
       a: 'Tap the microphone and say something like "I bought half a Bitcoin at sixty thousand dollars in January" — the AI parses it into a structured transaction for you to confirm. It works in English and Arabic.' },
     { q: 'What is the screenshot import?',
-      a: 'Upload a screenshot of any exchange, broker, or bank app and the AI reads the holdings from the image and adds them to your portfolio — useful for migrating from another tracker in one step.' },
+      a: 'Upload a screenshot of any exchange, broker, or bank app and a reader inside the app picks out the holdings, on your device, for you to check and save — useful for migrating from another tracker in one step.' },
     { q: 'What does the Chrome extension do?',
       a: 'The WalletLens extension shows your portfolio total, all holdings with live prices, market data, the Fear & Greed index, news, and technical signals from your browser toolbar. It syncs with the web app through your local data — no account needed.' },
   ]},
   { title: 'Comparisons & Troubleshooting', faqs: [
     { q: 'How is WalletLens different from CoinStats, Empower, or Kubera?',
-      a: 'Most trackers focus only on crypto, charge a subscription, require you to connect exchange or bank logins, or store your data on their servers. WalletLens covers every asset class, is free forever, needs no logins, and keeps all data on your device.' },
+      a: 'Most trackers focus only on crypto, charge a subscription, require you to connect exchange or bank logins, or store your data on their servers. WalletLens covers every asset class, is free forever, needs no logins, and stores your portfolio on your device.' },
     { q: 'The app loads but data is empty — what do I do?',
       a: 'First hard-refresh (Ctrl+Shift+R on desktop, pull-to-refresh on mobile) to pick up the latest version. If market sections stay empty, your network may block crypto price APIs — WalletLens automatically falls back to a same-origin price snapshot within a few seconds.' },
     { q: 'I cleared my browser and lost my portfolio. Can you restore it?',
@@ -2040,7 +2069,7 @@ write('/market-index', buildPage({
       name: 'WalletLens Market Index',
       description: 'A live 0-100 cross-asset risk-appetite index built from crypto breadth and momentum, global equity indices, the VIX and gold, and the dollar, copper and oil.',
       url: `${ORIGIN}/market-index`,
-      creator: { '@type': 'Organization', name: 'WalletLens', url: ORIGIN },
+      creator: { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'WalletLens', url: ORIGIN },
       license: `${ORIGIN}/terms`,
       isAccessibleForFree: true,
       variableMeasured: 'Cross-asset risk appetite (0-100)',
@@ -2367,25 +2396,23 @@ ${rbFaq.html}
 console.log('Prerendered /rebalancing-calculator tool page.')
 
 // ── Privacy ──────────────────────────────────────────────────────────────────
+// The same text the app shows (src/legal), so a crawler and a reader can never
+// be told two different things.
+const legalHtml = (doc) => `
+<h1>${esc(doc.title)}</h1>
+<p><em>${esc(doc.updated)}</em></p>
+<p>${legalInline(doc.intro)}</p>
+${doc.sections.map(x => `<h2>${esc(x.h)}</h2>
+${(x.p || []).map(t => `<p>${legalInline(t)}</p>`).join('\n')}
+${x.ul ? `<ul>${x.ul.map(t => `<li>${legalInline(t)}</li>`).join('')}</ul>` : ''}
+${(x.after || []).map(t => `<p>${legalInline(t)}</p>`).join('\n')}`).join('\n')}`
+const legalInline = (t = '') => inline(t).replace(/`([^`]+)`/g, '<code>$1</code>')
+
 write('/privacy', buildPage({
   path: '/privacy',
   title: 'Privacy Policy — WalletLens',
-  description: 'WalletLens privacy policy. Your portfolio data is stored locally in your browser. No server, no account, no data collection.',
-  bodyHtml: `
-<h1>Privacy Policy</h1>
-<p><em>Effective: January 2025</em></p>
-<h2>Data we do not collect</h2>
-<p>WalletLens does not collect, store, or transmit any personal data or portfolio information. There is no account, no login, no database, and no server that receives your holdings.</p>
-<h2>Local storage</h2>
-<p>All portfolio data (trades, targets, wallet names) is stored in your browser's <code>localStorage</code>. It never leaves your device except when you explicitly export a backup code, which you copy yourself.</p>
-<h2>External API calls</h2>
-<p>To display live prices, WalletLens calls public APIs directly from your browser: CoinGecko, Binance, CoinCap, Stooq, Gold-API, and open exchange-rate APIs. These calls contain no personal information.</p>
-<h2>AI analysis</h2>
-<p>If you use the AI Portfolio Analysis feature, an anonymised snapshot of your holdings (no names, no account details) is sent to the Anthropic API for processing. This is opt-in, performed on demand, and subject to Anthropic's privacy policy.</p>
-<h2>Analytics</h2>
-<p>We use Google Analytics (anonymised, no ad conversion signals) to understand aggregate traffic. No personally identifiable information is collected.</p>
-<h2>Contact</h2>
-<p>If you have any questions about this Privacy Policy, please email us at <a href="mailto:contact@walletlens.live">contact@walletlens.live</a>.</p>
+  description: 'Your WalletLens portfolio is stored on your device, with no account. See exactly what each optional feature sends, to whom, and how to delete it.',
+  bodyHtml: `${legalHtml(privacy.en)}
 <p><a href="/about">About WalletLens</a> · <a href="/terms">Terms of Service</a></p>
 `,
 }))
@@ -2394,22 +2421,8 @@ write('/privacy', buildPage({
 write('/terms', buildPage({
   path: '/terms',
   title: 'Terms of Service — WalletLens',
-  description: 'WalletLens terms of service. Free to use, no warranty. All portfolio data stays in your browser.',
-  bodyHtml: `
-<h1>Terms of Service</h1>
-<p><em>Effective: January 2025</em></p>
-<h2>Acceptance</h2>
-<p>By using WalletLens you agree to these terms. If you do not agree, please do not use the service.</p>
-<h2>Free service, no warranty</h2>
-<p>WalletLens is provided free of charge and "as is", without warranty of any kind. Live prices are sourced from public APIs and may be delayed or inaccurate. Nothing on WalletLens constitutes financial advice.</p>
-<h2>Your data</h2>
-<p>Your portfolio data is stored in your browser. You are solely responsible for maintaining backups via the export feature. WalletLens has no ability to recover lost data.</p>
-<h2>Acceptable use</h2>
-<p>You may not use WalletLens for any unlawful purpose, attempt to reverse-engineer or scrape the service, or misuse the public price APIs it relies on.</p>
-<h2>Changes</h2>
-<p>We may update these terms at any time. Continued use of WalletLens after changes constitutes acceptance of the updated terms.</p>
-<h2>Contact</h2>
-<p>If you have any questions about these Terms, please email us at <a href="mailto:contact@walletlens.live">contact@walletlens.live</a>.</p>
+  description: 'WalletLens terms of service: free to use, no warranty, not financial advice, and you are responsible for backing up the portfolio on your device.',
+  bodyHtml: `${legalHtml(terms.en)}
 <p><a href="/about">About WalletLens</a> · <a href="/privacy">Privacy Policy</a></p>
 `,
 }))
@@ -2650,16 +2663,20 @@ const AR_ROUTES = [
 // track/calculator/price pages remain live and usable for direct
 // visitors. Only genuinely unique content (articles, glossary, comparisons,
 // core pages) is submitted for indexing.
+// Self-contained pages are not built by buildPage, so they are dated here.
+ledger.date('/', readFileSync(resolve(PUBLIC, 'tour/index.html'), 'utf8'))
+ledger.date('/chrome-extension', readFileSync(resolve(PUBLIC, 'chrome-extension/index.html'), 'utf8'))
+for (const l of buildLandings()) ledger.date(l.path, l.html)
 const sitemapUrls = [
-  ...STATIC_ROUTES.map(r => urlEntry({ loc: ORIGIN + withSlash(r.path), lastmod: TODAY, changefreq: r.changefreq, priority: r.priority })),
+  ...STATIC_ROUTES.map(r => urlEntry({ loc: ORIGIN + withSlash(r.path), lastmod: ledger.get(r.path), changefreq: r.changefreq, priority: r.priority })),
   ...POSTS.map(p => urlEntry({ loc: `${ORIGIN}/blog/${p.slug}/`, lastmod: postIsoDate(p.date), changefreq: 'monthly', priority: '0.85' })),
-  ...COMPARISONS.map(c => urlEntry({ loc: `${ORIGIN}/vs/${c.slug}/`, lastmod: TODAY, changefreq: 'monthly', priority: '0.75' })),
-  ...GLOSSARY.map(t => urlEntry({ loc: `${ORIGIN}/learn/${t.slug}/`, lastmod: TODAY, changefreq: 'monthly', priority: '0.6' })),
-  ...AR_ROUTES.map(p => urlEntry({ loc: ORIGIN + withSlash(p), lastmod: TODAY, changefreq: 'monthly', priority: '0.85' })),
-  ...LANDING_ROUTES.map(p => urlEntry({ loc: ORIGIN + p, lastmod: TODAY, changefreq: 'monthly', priority: '0.9' })),
+  ...COMPARISONS.map(c => urlEntry({ loc: `${ORIGIN}/vs/${c.slug}/`, lastmod: ledger.get(`/vs/${c.slug}`), changefreq: 'monthly', priority: '0.75' })),
+  ...GLOSSARY.map(t => urlEntry({ loc: `${ORIGIN}/learn/${t.slug}/`, lastmod: ledger.get(`/learn/${t.slug}`), changefreq: 'monthly', priority: '0.6' })),
+  ...AR_ROUTES.map(p => urlEntry({ loc: ORIGIN + withSlash(p), lastmod: ledger.get(p), changefreq: 'monthly', priority: '0.85' })),
+  ...LANDING_ROUTES.map(p => urlEntry({ loc: ORIGIN + p, lastmod: ledger.get(p), changefreq: 'monthly', priority: '0.9' })),
   // Top track pages — the only indexed asset pages; rest stay noindex.
   ...ALL_TRACK_ASSETS.filter(c => TOP_INDEXED_SLUGS.has(c.slug)).map(c =>
-    urlEntry({ loc: `${ORIGIN}/track/${c.slug}/`, lastmod: TODAY, changefreq: 'weekly', priority: '0.8' })),
+    urlEntry({ loc: `${ORIGIN}/track/${c.slug}/`, lastmod: ledger.get(`/track/${c.slug}`), changefreq: 'weekly', priority: '0.8' })),
 ]
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.join('\n')}\n</urlset>\n`
 writeFileSync(resolve(DIST, 'sitemap.xml'), sitemap, 'utf8')
@@ -2721,7 +2738,7 @@ try {
   // contact), which are the highest-value guidance for answer engines.
   const llmsBase = llms.replace(/## Blog articles[\s\S]*?(?=\n## )/, '').trimEnd()
   const fullArticles = POSTS.map(p =>
-    `## ${p.title}\n${ORIGIN}/blog/${p.slug}/\n_${p.date} · ${p.readTime}_\n\n${p.summary}\n\n${stripMd(p.content).replace(/\s+/g, ' ').trim()}`
+    `## ${p.title}\n${ORIGIN}/blog/${p.slug}/\n_${p.date} · ${p.readTime}_\n\n${p.summary}\n\n${p.content.trim().replace(/\]\(\//g, `](${ORIGIN}/`).replace(/^## /gm, '### ')}`
   ).join('\n\n---\n\n')
   const llmsFull = `${llmsBase}\n\n# Full article corpus\n\n${fullArticles}\n`
   writeFileSync(resolve(DIST, 'llms-full.txt'), llmsFull, 'utf8')
@@ -2736,3 +2753,8 @@ try {
 writeFileSync(resolve(DIST, 'academy-videos.json'), JSON.stringify({ videos: publishedVideos() }), 'utf8')
 console.log(`Wrote academy-videos.json (${publishedVideos().length} linked).`)
 // ── Per-asset landing pages (/track/:slug) ───────────────────────────────────
+
+// ── Files for machines ───────────────────────────────────────────────────────
+writeFacts(DIST, ORIGIN, ledger.get('/'))
+console.log(`Wrote a Markdown copy of ${writeMarkdownTwins(DIST, ORIGIN)} pages, facts.json and the study data.`)
+if (process.env.SEO_DATES === 'write') { saveLedger(ledger); console.log('Recorded page dates in scripts/seo-dates.json.') }

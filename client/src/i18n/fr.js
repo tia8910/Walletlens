@@ -692,6 +692,7 @@ export default {
     nlAccumulated: "La smart money achète",
     nlDistributed: "La smart money vend",
     nlHoldings: "Avoirs",
+    nlDrumMove: "Déplacer cette liste. Touchez deux fois pour la remettre en place.",
     nlAllCount: n => `Tout (${n})`,
     nlInsights: "Analyses du portefeuille",
     nlInsightsSub: "Performance, répartition, cartes de chaleur et plus",
