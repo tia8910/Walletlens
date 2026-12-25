@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prerender.mjs",
+    "seo:dates": "SEO_DATES=write npm run build",
+    "seo:audit": "node scripts/seoAudit.mjs",
     "prerender": "node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "vitest run",

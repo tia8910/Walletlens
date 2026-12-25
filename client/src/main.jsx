@@ -9,6 +9,7 @@ import { ThemeProvider } from './ThemeContext'
 import { initAutoTrack, initErrorTracking, initHumanSignal, setInterestSegments } from './analytics'
 import { INTERESTS_EVENT } from './data/interestsEvent'
 import { applyMsStore } from './msStore'
+import { captureTopic } from './topicPage'
 import './index.css'
 // The /v2test redesign preview. Scoped under html.wl-v2, inert otherwise.
 import './v2.css'
@@ -95,6 +96,9 @@ if ('serviceWorker' in navigator) {
     window.history.replaceState({}, '', '/dashboard')
   } catch {}
 })()
+
+// Before anything renders: mounting clears the article the page shipped with.
+captureTopic()
 
 const basename = window.location.hostname.endsWith('github.io') ? '/Walletlens' : '/'
 

@@ -64,7 +64,7 @@ const LANDING_PATH_SET = new Set([
   '/portfolio-tracker-no-account', '/investment-management-app', '/import-portfolio-from-screenshot',
   '/add-holdings-by-voice', '/blog', '/about', '/market-index',
   '/fear-and-greed-index', '/rebalancing-calculator', '/faq', '/privacy',
-  '/zakat-calculator', '/ecosystem', '/youtube',
+  '/zakat-calculator', '/ecosystem', '/youtube', '/export-portfolio-to-excel', '/crypto-portfolio-tax-report',
 ])
 const LANDING_PREFIXES = [
   '/blog/', '/track/', '/calculator/', '/learn/', '/vs/', '/price/', '/ar/', '/admin/',
@@ -108,6 +108,7 @@ const Technicals   = lazy(() => import('./pages/Technicals'))
 const AssetDetail  = lazy(() => import('./pages/AssetDetail'))
 const RealAssetAdd = lazy(() => import('./pages/RealAssetAdd'))
 const Blog             = lazy(() => import('./pages/Blog'))
+const BlogArabic       = lazy(() => import('./pages/BlogArabic'))
 const About            = lazy(() => import('./pages/About'))
 const YouTube          = lazy(() => import('./pages/YouTube'))
 const MarketIndex      = lazy(() => import('./pages/MarketIndex'))
@@ -923,6 +924,8 @@ export default function App() {
           <Route path="/investment-management-app" element={<Landing />} />
           <Route path="/import-portfolio-from-screenshot" element={<Landing />} />
           <Route path="/add-holdings-by-voice" element={<Landing />} />
+          <Route path="/export-portfolio-to-excel" element={<Landing />} />
+          <Route path="/crypto-portfolio-tax-report" element={<Landing />} />
           <Route path="/zakat-calculator" element={<ZakatLanding />} />
           <Route path="/ecosystem" element={<EcosystemLanding />} />
           <Route path="/ar/zakat-calculator" element={<ZakatLanding />} />
@@ -930,7 +933,7 @@ export default function App() {
           <Route path="/ar/import-portfolio-from-screenshot" element={<Landing />} />
           <Route path="/ar/add-holdings-by-voice" element={<Landing />} />
           <Route path="/ar/vs/:slug" element={<Compare />} />
-          <Route path="/ar/blog/:slug" element={<Blog />} />
+          <Route path="/ar/blog/:slug" element={<BlogArabic />} />
           <Route path="/track/:slug" element={<TrackCoin />} />
           <Route path="/calculator/:slug" element={<Calculator />} />
           <Route path="/learn/:slug" element={<Learn />} />

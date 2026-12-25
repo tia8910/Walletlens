@@ -292,15 +292,16 @@ export default function EcosystemPage() {
                 </div>
                 <p className="visually-hidden">Sent only if you switch the feature on:</p>
                 <ul className="lane-list"><li>alerts: the tickers you hold, so they can be watched for you</li>
-                  <li>screenshot import: the picture you chose</li>
+                  <li>AI analysis: your holdings and values, no name attached</li>
+                  <li>voice entry: the sentence you spoke</li>
                   <li>Portfolio Guardian: your heirs&rsquo; emails and a snapshot for them</li>
-                  <li>weekly email: your address and your total</li></ul>
+                  <li>weekly email: your address, your total and your largest holdings</li></ul>
                 <p className="lane-note">Each of these is off until you turn it on, each can be turned back off,
                   and none of them is needed to manage your investments with WalletLens.</p>
               </div>
 
               <div className="lane stop">
-                <div className="lane-head"><h3>Never sent, whatever you switch on</h3>
+                <div className="lane-head"><h3>Never asked for</h3>
                   <span className="verdict no">Never</span></div>
                 <div className="wire">
                   <span className="node">Your device</span>
@@ -308,8 +309,8 @@ export default function EcosystemPage() {
                     <span className="wall" /></span>
                   <span className="node ghost">Any server</span>
                 </div>
-                <p className="visually-hidden">Never sent:</p>
-                <ul className="lane-list"><li><s>your transaction history</s></li><li><s>your notes</s></li>
+                <p className="visually-hidden">Never asked for:</p>
+                <ul className="lane-list"><li><s>your seed phrase or keys</s></li><li><s>an exchange login</s></li>
                   <li><s>a password</s></li><li><s>a bank or brokerage connection</s></li>
                   <li><s>an account, because there isn&rsquo;t one</s></li></ul>
               </div>

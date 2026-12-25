@@ -26,6 +26,7 @@ const KEY = 'wl_store'
 export const MS_STORE_SKIP_PATHS = new Set([
   '/', '/tour', '/ecosystem', '/free-net-worth-tracker', '/crypto-and-stock-portfolio-tracker',
   '/portfolio-tracker-no-account', '/import-portfolio-from-screenshot', '/add-holdings-by-voice',
+  '/investment-management-app', '/export-portfolio-to-excel', '/crypto-portfolio-tax-report',
 ])
 
 /** Whether the page runs in its own installed app window, not a browser tab. */

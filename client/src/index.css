@@ -5873,6 +5873,16 @@ input[type="date"] { color-scheme: dark; }
 .blog-summary { font-size: 1rem; color: var(--text-muted); font-style: italic; border-left: 3px solid var(--gd); padding-left: .9rem; margin: 1rem 0 1.5rem; }
 .blog-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 2rem 0; }
 .blog-table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; font-size: .9rem; }
+.blog-table { display: block; overflow-x: auto; }
+/* A flex child: without this a wide table stretches the article off a phone. */
+.doc-article { min-width: 0; width: 100%; box-sizing: border-box; }
+/* A landing page's own article, between the hero and the feature grid. */
+.lp-hero-h1.lp-hero-h1-topic, .lp-hero-h1-topic + .lp-hero-sub { text-align: center; margin-inline: auto; }
+.blog-table td:first-child { white-space: nowrap; }
+.lp-hero-h1.lp-hero-h1-topic { font-size: clamp(1.9rem, 6vw, 3.2rem); text-wrap: balance; }
+.lp-topic { padding-top: 0; padding-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
+.lp-topic table { display: block; overflow-x: auto; }
+.lp-topic img { max-width: 100%; height: auto; border-radius: 14px; }
 .blog-table th, .blog-table td { padding: .5rem .75rem; border: 1px solid rgba(255,255,255,0.1); text-align: left; }
 .blog-table th { background: rgba(var(--g-rgb),0.08); color: var(--g-ink); font-weight: 700; }
 .blog-cta-box { background: rgba(var(--g-rgb),0.07); border: 1px solid rgba(var(--g-rgb),0.2); border-radius: 12px; padding: 1.5rem; margin-top: 2rem; }

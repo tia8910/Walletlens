@@ -98,3 +98,16 @@
 
 /*.woff2
   Cache-Control: public, max-age=31536000, immutable
+
+# Markdown copies of the pages, for AI readers. The HTML page is the one to index.
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/facts.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/research/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
