@@ -74,3 +74,18 @@ export function stopAlarmKeys() {
   const list = load()
   return new Set(list.filter(a => a.condition === 'below' && !a.triggered).map(a => `${a.coin_id}@${Number(a.targetPrice)}`))
 }
+
+/** Every price alert there is, triggered ones included. */
+export const loadPriceAlerts = load
+
+/** A "falls below" alert, set in one tap from Home. */
+export function setFloorAlarm({ coinId, symbol, price }) {
+  const p = Number(price)
+  if (!coinId || !(p > 0)) return false
+  const list = load()
+  if (!list.some(a => same(a, coinId, p, 'below'))) {
+    list.unshift({ id: nextId(), coin_id: coinId, coin_symbol: symbol || coinId, condition: 'below', targetPrice: p, triggered: false, createdAt: new Date().toISOString(), source: 'home' })
+    save(list)
+  }
+  return true
+}

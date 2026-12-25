@@ -14,7 +14,7 @@
 //
 // A browser tab is never affected for longer than one page load: opening
 // ?store=msstore in a tab (to test the Store link, say) used to stick for good,
-// hiding every store link and the Bybit offer from that browser. The flag is
+// hiding every store link from that browser. The flag is
 // now only kept in an app window, and a stale one in a tab is cleared.
 
 export const MS_STORE_PARAM = 'store'

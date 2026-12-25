@@ -29,7 +29,6 @@ import { applyMood } from '../moodEngine'
 import { getSoulGreeting, dayDrivers } from '../soulGreeting'
 import { pulseReading, pulseLevel, recordPulse, loadPulseHistory } from '../portfolioPulse'
 import { setNavPulse } from '../navPulse'
-import PortfolioPulse from '../components/PortfolioPulse'
 import { exportToExcel, exportToPDF } from '../exportHoldings'
 import { noteFeatureUse } from '../featureUse'
 import { LongPressMenu, bindLongPress, consumeLongPress } from '../components/LongPressMenu'
@@ -63,7 +62,6 @@ import { dataUrl } from '../apiHosts.js'
 import { sevenDayMap, sparkMap, trendFor } from '../assetTrend'
 import TrendArrow, { TrendBadge } from '../components/TrendArrow'
 import { MoneyFlowBadge } from '../components/MoneyFlow'
-import { BybitStrip, BybitInterestStrip } from '../components/BybitOffer'
 import { ZakatGate } from '../components/ZakatSwitch'
 import HomeTop from '../components/HomeTop'
 import NlHoldings from '../components/NlHoldings'
@@ -3168,7 +3166,7 @@ export default function Dashboard() {
   // volatilityLevel: 0=calm, 1=normal, 2=elevated, 3=high
   // mood: 'up' | 'down' | 'flat' — drives the mood-ring color
   const [volatilityLevel, setVolatilityLevel] = useState(0)
-  const [pulse, setPulse] = useState(null) // { reading, level } for the pulse card
+  const [pulse, setPulse] = useState(null) // { reading, level }, for the bottom bar's living icons
   const [btcDayPct, setBtcDayPct] = useState(null)
   const [mood, setMood] = useState('flat')
   const [refreshing, setRefreshing] = useState(false)
@@ -4323,11 +4321,10 @@ export default function Dashboard() {
             }
             setTimeout(go, 80)
           }}
-          onWatchAll={() => setActiveTab('watchlist')}
+          onWatchAll={() => setActiveTab('watchlist')} onBackup={() => setActiveTab('manage')} isDemo={isDemo}
           // An empty portfolio gets one job, adding assets: no headlines or mood until there is something to read them against.
           newsSlot={enriched.length > 0 || isDemo ? <NewsTicker variant="card" /> : null}
           sentimentSlot={enriched.length > 0 || isDemo ? <SentimentTicker holdings={enriched} totalValue={totalValue} totalPnLPct={totalPnLPct} /> : null}
-          pulseSlot={pulse && !isDemo ? <PortfolioPulse reading={pulse.reading} level={pulse.level} swingUsd={todayPnLVal} hidden={hidden} leftOut={unpriced.length} money={cv} /> : null}
           soulSub={(() => {
             if (isDemo || !(lang === 'en' || lang === 'ar')) return null
             const base = totalValue - todayPnLVal
@@ -4496,9 +4493,6 @@ export default function Dashboard() {
                         onAdd={() => openSheet('buy', 'starter_progress')} />
                       {importsBlock}
                     </>}
-                {/* Picked crypto as an interest, holds none yet: the offer
-                    goes here instead of under a crypto list that is not there. */}
-                {!isDemo && <BybitInterestStrip holdsCrypto={enriched.some(h => categorizeAsset(h) === 'crypto')} holdsStocks={enriched.some(h => categorizeAsset(h) === 'stocks')} holdsMetals={enriched.some(h => categorizeAsset(h) === 'metals')} />}
               </>
             )
           })()}
@@ -4529,7 +4523,6 @@ export default function Dashboard() {
               />
               {!isDemo && <RealAssetsCard rows={enriched} hidden={hidden} money={cv} />}
               <LatestLesson />
-              {enriched.some(h => categorizeAsset(h) === 'crypto') && <BybitStrip />}
               <button type="button" className="nl-card nl-insights" onClick={openInsights}>
                 <span className="nl-insights-ic" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
@@ -4919,12 +4912,6 @@ export default function Dashboard() {
               </button>
             )}
           </div>}
-
-          {/* Portfolio pulse: how hard the money moves, against your own normal */}
-          {enriched.length > 0 && !nlHomeView && pulse && !isDemo && (
-            <PortfolioPulse reading={pulse.reading} level={pulse.level} swingUsd={todayPnLVal}
-              hidden={hidden} leftOut={unpriced.length} money={cv} />
-          )}
 
           {/* Stats row */}
           {enriched.length > 0 && !nlHomeView && (
@@ -5424,12 +5411,6 @@ export default function Dashboard() {
                               })
                             })()}
                             </ul>
-                            {/* Bybit referral, once, after the crypto list — never between rows. */}
-                            {cat === 'crypto' && !isDemo && <BybitStrip />}
-                            {/* Tokenized stocks, for a portfolio with stocks and no crypto —
-                                one Bybit strip on the dashboard, never two. */}
-                            {cat === 'stocks' && !isDemo && !grouped.crypto?.length && <BybitStrip variant="stocks" placement="holdings_stocks" />}
-                            {cat === 'metals' && !isDemo && !grouped.crypto?.length && !grouped.stocks?.length && <BybitStrip variant="metals" placement="holdings_metals" />}
                           </div>
                         )})
                       })()}

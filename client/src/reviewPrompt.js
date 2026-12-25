@@ -497,7 +497,7 @@ function readSnapshot() {
 }
 
 // A dialog really on screen: the dashboard's snapshot only knows its own
-// sheets, and the Bybit offer, a milestone or a picker can be open over it.
+// sheets, and a milestone or a picker can be open over it.
 // Hidden dialogs kept mounted in the page do not count.
 function dialogOnScreen() {
   try {

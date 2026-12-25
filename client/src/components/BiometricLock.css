@@ -1,0 +1,42 @@
+/* The lock screen: a sample portfolio under glass, and one large sensor. */
+.bl-screen {
+  position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; text-align: center; color: #f3f1ea;
+  padding: calc(env(safe-area-inset-top, 0px) + 34px) 24px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  background: radial-gradient(110% 60% at 50% 48%, #12382b 0%, #0a1712 55%, #06100c 100%);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+.bl-glow { position: absolute; left: 50%; top: 44%; width: 520px; height: 420px; margin: -210px 0 0 -260px; pointer-events: none; background: radial-gradient(closest-side, rgba(199, 154, 69, .16), transparent); }
+.bl-screen > :not(.bl-glow) { position: relative; }
+.bl-word { flex: none; display: flex; align-items: center; font-size: 17px; font-weight: 500; letter-spacing: -.02em; direction: ltr; }
+.bl-word .bl-dot { width: 5px; height: 5px; border-radius: 50%; margin: 0 6px; background: #6fe0b4; }
+.bl-word span { color: #6fe0b4; }
+.bl-title { flex: none; margin: 22px 0 0; font-size: clamp(34px, 12.3vw, 54px); line-height: 1.04; font-weight: 200; letter-spacing: -.055em; word-spacing: .1em; color: #f3f1ea; }
+[dir="rtl"] .bl-title { letter-spacing: 0; }
+.bl-stage { flex: 1 1 0; min-height: 0; align-self: stretch; margin: 4px -24px 0; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+.bl-stage .stage-canvas { display: block; width: 100%; height: 100%; }
+button.bl-lens {
+  flex: none; width: 148px; height: 148px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(circle at 36% 26%, #1c4536, #0b1d16 72%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 22px 44px -18px #000; -webkit-tap-highlight-color: transparent;
+}
+button.bl-lens:disabled { opacity: 1; }
+button.bl-lens:active { transform: scale(.97); }
+button.bl-lens:focus-visible, .bl-cta:focus-visible, .bl-recover:focus-visible { outline: 2px solid #e9c988; outline-offset: 4px; }
+.bl-bezel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bl-scan { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.bl-print { width: 76px; height: 76px; stroke: #7fa595; }
+.bl-gold { stroke: #e9c988; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.bl-lens.is-busy .bl-scan { animation: bl-draw 1.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+.bl-lens.is-busy .bl-gold { animation: bl-draw 1.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+.bl-lens.is-err .bl-print { stroke: #ff9d94; }
+@keyframes bl-draw { 0% { stroke-dashoffset: 1; } 65%, 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.bl-sub { flex: none; min-height: 2.8em; max-width: 300px; margin: 16px 0 10px; font-size: 15px; line-height: 1.4; color: #c5d2cb; }
+.bl-cta {
+  flex: none; width: 100%; max-width: 380px; min-height: 56px; padding: 0 24px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #f3f1ea; color: #0a1712; font: inherit; font-size: 17px; font-weight: 600;
+}
+.bl-cta:active { transform: scale(.98); }
+.bl-cta:disabled { opacity: .6; }
+.bl-recover { flex: none; min-height: 44px; margin: 0 0 8px; padding: 0 16px; border: 0; background: none; color: #ff9d94; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+@media (max-height: 620px) { button.bl-lens { width: 116px; height: 116px; } .bl-print { width: 60px; height: 60px; } .bl-title { margin-top: 12px; font-size: 38px; } }
+@media (prefers-reduced-motion: reduce) { .bl-lens.is-busy .bl-scan, .bl-lens.is-busy .bl-gold { animation: none; stroke-dashoffset: 0; } }

@@ -4,6 +4,9 @@
 
 import { FIAT_PREFIX, STOCK_PREFIX } from './data/assets'
 import { setupAsset, rowValue } from './components/WelcomeStart'
+import { lookOf, stack } from './pieceLook'
+
+export { lookOf }
 
 export const STEPS = ['welcome', 'own', 'weight', 'reveal', 'line', 'glass', 'ready']
 export const DRAFT_KEY = 'wl_welcome_draft'
@@ -20,30 +23,6 @@ export function starterAssets(t = (k) => k, currency = 'USD') {
 }
 
 export const assetKey = (a) => `${a.id}|${a.unit || ''}`
-
-// Body colour, metalness, roughness, ink colour, and the mark in relief.
-const LOOKS = {
-  bitcoin: ['#ff8a12', .75, .26, '#fff4e2', 'btc'],
-  ethereum: ['#6f7ff0', .8, .24, '#eef0ff', 'eth'],
-  solana: ['#8b45ff', .78, .24, '#7dffd6', 'sol'],
-  'stock:aapl': ['#5a6067', .9, .34, '#f4f6f8', 'aapl'],
-  'stock:tsla': ['#b80f1c', .7, .2, '#fff1f1', 'tsla'],
-  'stock:nvda': ['#5f9c00', .75, .28, '#f6ffe4', 'nvda'],
-  'metal:xau': ['#ffd257', .82, .24, '#5a3900', 'gold', '#8a5600'],
-  'metal:xag': ['#dfe5e8', 1, .22, '#39444a', 'gold'],
-  'metal:xpt': ['#c9d2da', 1, .18, '#2d3b48', 'gold'],
-  'metal:xcu': ['#d9804a', .9, .28, '#4d1f08', 'gold'],
-  'other:real-estate': ['#f2eee6', 0, .22, '#b98a2c', 'home'],
-}
-const KIND_COLOR = { crypto: '#c98a3a', stable: '#1f9a7c', stock: '#3f6fd8', local: '#1c86b8', cash: '#d3dcd8', metal: '#c9d2da', other: '#8d6bd6' }
-
-/** How one asset's piece is made. Assets without a mark of ours carry their own logo as a picture, or their ticker. */
-export function lookOf(a) {
-  const k = LOOKS[a.id]
-  if (k) return { c: k[0], m: k[1], r: k[2], l: k[3], mark: k[4], glow: k[5] || null, stone: k[4] === 'home' }
-  if (a.id?.startsWith(FIAT_PREFIX)) return { c: '#d3dcd8', m: 1, r: .26, l: '#0f5a3c', ...(a.id === `${FIAT_PREFIX}usd` ? { mark: 'cash' } : { text: a.sym }) }
-  return { c: KIND_COLOR[a.cat] || KIND_COLOR.other, m: .75, r: .26, l: '#ffffff', text: String(a.sym || a.label || '?').slice(0, 5), logo: a.cat === 'other' || a.cat === 'metal' ? null : { id: a.id, sym: a.sym, image: a.image || '' } }
-}
 
 /** What a stored holding is, in the picker's own categories. */
 export function catOfHolding(h) {
@@ -196,4 +175,34 @@ export function readDraft() {
 }
 export function writeDraft(d) {
   try { d ? localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) : localStorage.removeItem(DRAFT_KEY) } catch { /* private mode */ }
+}
+
+/**
+ * Home's object: what is really held, by value, with the smallest folded into
+ * one piece. `fall` ({ crypto: 30 }) shows it as it would be after a fall, on
+ * the same scale, so a loss is seen as a loss.
+ */
+export function homeObject(enriched, { fall = null, tall = 200 } = {}) {
+  const rows = (enriched || []).filter(h => h?.coin_id && h.value > 0).sort((a, b) => b.value - a.value)
+  const total = rows.reduce((s, h) => s + h.value, 0)
+  if (!(total > 0)) return { layers: [], height: 0 }
+  const shown = rows.length > MAX_PIECES ? rows.slice(0, MAX_PIECES - 1) : rows
+  const list = shown.map(h => {
+    const cat = catOfHolding(h)
+    return { key: h.coin_id, cat, look: lookOf({ id: h.coin_id, cat, sym: String(h.coin_symbol || '').toUpperCase(), label: h.coin_name, image: h.coin_image }), share: h.value / total }
+  })
+  if (shown.length < rows.length) {
+    const rest = rows.slice(shown.length)
+    list.push({ key: 'rest', look: { c: '#39524a', m: .6, r: .35, l: '#ffffff', text: `+${rest.length}` }, share: rest.reduce((s, h) => s + h.value, 0) / total })
+  }
+  list.sort((a, b) => rank(a) - rank(b) || a.share - b.share)
+  const whole = stack(list, tall)
+  if (!fall) return whole
+  let y = 0
+  const layers = whole.layers.map((l, i) => {
+    const h = Math.max(6, l.h * (1 - (fall[list[i].cat] || 0) / 100)), out = { ...l, h, y }
+    y += h + .6
+    return out
+  })
+  return { layers, height: y }
 }

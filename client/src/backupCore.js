@@ -124,13 +124,6 @@ export const DEVICE_ONLY_KEYS = [
   'wl_notif_inbox',
   'wl_notif_imported',
   'wl_smart_alerts',
-  // Bybit offer: the site's on/off switch as last read, and when the strip
-  // under the holdings was dismissed on this device.
-  'wl_offers_remote',
-  'wl_bybit_strip_hidden_until',
-  'wl_bybit_bonus',
-  'wl_bybit_ends',
-  'wl_bybit_popup',
   // The currency last chosen on the trade ticket: a typing preference.
   'wl_trade_cur',
   // When the Rate WalletLens card was dismissed or used, on this device.
@@ -150,7 +143,7 @@ export const DEVICE_ONLY_KEYS = [
   // How far through the first-run welcome flow this device got. A position in
   // a flow, not a fact about the portfolio — restoring it would drop a new
   // device back onto slide 3 of an introduction it never started.
-  'wl_welcome_step_v2', 'wl_welcome_draft',
+  'wl_welcome_step_v2', 'wl_welcome_draft', 'wl_minute_later',
   // Whether this device has had its one welcome notification. A property of
   // the install, not of the portfolio: a new device has not been welcomed and
   // should be.

@@ -87,7 +87,7 @@
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 200 800;
   font-display: swap;
   src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
@@ -12845,39 +12845,7 @@ input, select, textarea, .dvx-input {
 .fx-ath-badge { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
 .fx-ath-sub { font-size: 0.8rem; font-weight: 800; color: #3b2a00; white-space: nowrap; }
 
-/* Portfolio pulse card */
-.pp-card { display: flex; flex-direction: column; gap: 0.7rem; margin: 0.9rem 0; padding: 1rem; border-radius: 20px;
-  background: var(--surface); border: 1px solid rgba(127,127,127,0.18); --pp: #34d399; }
-.pp-card.pp-normal { --pp: #60a5fa; }
-.pp-card.pp-elevated { --pp: #fb923c; border-color: rgba(251,146,60,0.4); }
-.pp-card.pp-wild { --pp: #ef4444; border-color: rgba(239,68,68,0.45); }
-.pp-head { display: flex; align-items: center; gap: 0.55rem; }
-.pp-head b { font-size: 0.98rem; }
-.pp-level { margin-inline-start: auto; font-size: 0.78rem; font-weight: 800; color: var(--pp); padding: 0.15rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--pp) 14%, transparent); }
-.pp-dot { position: relative; width: 11px; height: 11px; }
-.pp-dot i { position: absolute; inset: 0; border-radius: 50%; background: var(--pp); }
-.pp-ecg { width: 100%; height: 54px; }
-.pp-ecg path { fill: none; stroke: var(--pp); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 200 200; }
-.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.pp-stats span { display: flex; flex-direction: column; min-width: 0; }
-.pp-stats small, .pp-eyebrow { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.pp-stats b { font-size: 0.95rem; }
-.pp-card .up { color: var(--g-ink, var(--g)); }
-.pp-card .down { color: #ef4444; }
-.pp-scale { display: flex; gap: 4px; }
-.pp-scale i { flex: 1; height: 6px; border-radius: 4px; opacity: 0.35; }
-.pp-scale i.on { opacity: 1; outline: 2px solid var(--text); outline-offset: 1px; }
-.pp-s0 { background: #34d399; } .pp-s1 { background: #60a5fa; } .pp-s2 { background: #fb923c; } .pp-s3 { background: #ef4444; }
-.pp-drivers { display: flex; flex-direction: column; gap: 0.35rem; }
-.pp-drv { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border-radius: 12px; background: var(--surface-2); font-size: 0.8rem; }
-.pp-drv > b:first-child { width: 3.2rem; }
-.pp-drv span { flex: 1; min-width: 0; color: var(--text-muted); }
-.pp-note { font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; }
 @media (prefers-reduced-motion: no-preference) {
-  .pp-dot i:last-child { animation: pp-ping var(--pp-speed, 1.7s) ease-out infinite; }
-  .pp-ecg path { animation: pp-run var(--pp-speed, 1.7s) linear infinite; }
-  @keyframes pp-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.6); opacity: 0; } }
-  @keyframes pp-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -400; } }
   .fx-sun { animation: fx-sun-rise 3.2s ease-out forwards; }
   @keyframes fx-sun-rise { 0% { transform: translateY(30%); opacity: 0; } 30% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
   .fx-caption { animation: fx-caption-in 3s ease-out both; }

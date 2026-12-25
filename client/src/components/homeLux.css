@@ -1,0 +1,103 @@
+/* Home as a stage (phones): a dark set in the theme's own colour, the
+   portfolio as a live object in the middle, and a sheet with the rest of the
+   page sliding over it. html[data-lux="home"] is set while it is on screen, so
+   the header above belongs to the same set. */
+html.wl-v3 {
+  --lux-ink: #f3f1ea; --lux-mu: #a9c0b6; --lux-gold: #e9c988;
+  --lux-0: color-mix(in srgb, var(--g) 9%, #08110d);
+  --lux-1: color-mix(in srgb, var(--g) 26%, #0a1712);
+}
+
+/* Header */
+html.wl-v3[data-lux] .wl-topbar { background: var(--lux-0) !important; border-color: transparent !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.wl-v3[data-lux] .nl-topbar-greet small { color: var(--lux-mu); }
+html.wl-v3[data-lux] .nl-topbar-greet, html.wl-v3[data-lux] .nl-tagline { color: var(--lux-ink) !important; }
+html.wl-v3[data-lux] .nl-tag-dot { color: var(--lux-gold) !important; }
+html.wl-v3[data-lux] .wl-topbar-right .wl-topbar-x { background: rgba(255, 255, 255, .08) !important; color: var(--lux-ink) !important; box-shadow: none !important; }
+html.wl-v3[data-lux] .nl-ticker { background: transparent; border-color: rgba(255, 255, 255, .09); }
+html.wl-v3[data-lux] .ticker-strip .tick, html.wl-v3[data-lux] .ticker-strip .tick-name, html.wl-v3[data-lux] .ticker-strip .tick-val, html.wl-v3[data-lux] .ticker-strip .tick-cal-day { color: var(--lux-ink) !important; }
+html.wl-v3[data-lux] .nl-ticker-arrow, html.wl-v3[data-lux] .nl-ticker-arrow:hover, html.wl-v3[data-lux] .nl-ticker-arrow:focus, html.wl-v3[data-lux] .nl-ticker-arrow:active,
+html.wl-v3[data-lux] .nl-ticker-all { background: rgba(255, 255, 255, .1) !important; color: var(--lux-ink) !important; box-shadow: none !important; }
+html.wl-v3[data-lux] .ticker-strip .tick .tick-up { color: #6fe0b4 !important; } html.wl-v3[data-lux] .ticker-strip .tick .tick-dn { color: #ff9d94 !important; }
+html.wl-v3[data-lux] body::before { opacity: 0; }
+/* The chat bubble starts clear of the History button. */
+html.wl-v3[data-lux-top] .wlc-fab { bottom: max(calc(100px + env(safe-area-inset-bottom, 0px)), calc(100dvh - 624px)) !important; }
+
+/* The set */
+.is-stage .nl-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; isolation: isolate;
+  margin: calc(-.4rem - .75rem) calc(50% - 50vw) 0; padding: 14px 18px 58px; border-radius: 0; box-shadow: none; color: var(--lux-ink);
+  background: radial-gradient(95% 46% at 50% 62%, var(--lux-1), transparent), linear-gradient(var(--lux-0), color-mix(in srgb, var(--g) 13%, #0a1410));
+}
+.nl-mood-big.is-stage .nl-hero, .nl-mood-down.is-stage .nl-hero { box-shadow: none; background: radial-gradient(95% 46% at 50% 62%, var(--lux-1), transparent), linear-gradient(var(--lux-0), color-mix(in srgb, var(--g) 13%, #0a1410)); }
+/* the sheet's rounded top edge */
+.is-stage .nl-hero::after, .nl-mood-down.is-stage .nl-hero::after { left: 0; right: 0; bottom: -1px; width: auto; height: 34px; border-radius: 34px 34px 0 0; background: var(--nl-bg); }
+.is-stage .nl-hero-mark { display: none; }
+.is-stage .nl-hero-main { display: contents; }
+.is-stage .nl-hero-main > * { grid-column: 1 / -1; position: relative; z-index: 1; }
+.is-stage .nl-hero-top { justify-content: space-between; margin: 0 0 14px; }
+.is-stage .nl-wallet, .is-stage .nl-cur { min-height: 40px !important; padding: 0 14px !important; font-weight: 600 !important; font-size: .8rem !important; background: rgba(255, 255, 255, .07) !important; border-color: rgba(255, 255, 255, .13) !important; }
+.is-stage .nl-hero-main > small { font-size: .88rem; opacity: 1; color: var(--lux-mu); }
+/* As large as the figure's own length allows. */
+.is-stage .nl-hero-value { margin: 0; font-size: clamp(38px, calc(152vw / max(var(--n), 7.6)), 72px); line-height: 1.06; font-weight: 200; letter-spacing: -.065em; white-space: nowrap; text-shadow: none; }
+[dir="rtl"] .is-stage .nl-hero-value { direction: ltr; text-align: right; letter-spacing: -.065em; }
+.is-stage .nl-hero-value span { font-size: .5em; letter-spacing: -.04em; opacity: .62; }
+.is-stage .nl-hero-day { margin-top: 6px; font-size: .92rem; opacity: 1; color: var(--lux-mu); display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+.is-stage .nl-hero-day b { font-weight: 600; }
+.is-stage .nl-hero-day.up b { color: #6fe0b4; } .is-stage .nl-hero-day.down b { color: #ff9d94; }
+.hs-back { min-height: 40px !important; width: auto !important; margin: 0 !important; padding: 0 6px !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--lux-gold) !important; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.is-stage .nl-banner { margin-top: 10px; padding: 0; gap: 8px; border-radius: 0; background: none; box-shadow: none; align-items: flex-start; }
+.is-stage .nl-banner-ic { font-size: 1.05rem; line-height: 1.3; }
+.is-stage .nl-banner b { font-size: .88rem; font-weight: 600; color: var(--lux-ink); }
+.is-stage .nl-banner small { font-size: .82rem; font-weight: 400; line-height: 1.4; color: var(--lux-mu); opacity: 1; }
+.is-stage .nl-confetti { opacity: .28; }
+
+/* The object fills the middle row; the list and the wheel stand either side. */
+.is-stage .nl-hero > .hs-box { grid-row: 6; grid-column: 1 / -1; z-index: 0; height: clamp(240px, 70vw, 310px); margin: 0 -18px; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); touch-action: pan-y; cursor: grab; }
+.hs-box .stage-canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.is-stage .nl-hero-main > .nl-hero-cats { grid-row: 6; grid-column: 1; justify-self: start; align-self: center; display: flex; flex-direction: column; gap: 12px; max-width: 112px; margin: 0; padding: 0; border: 0; pointer-events: none; text-shadow: 0 1px 8px var(--lux-0); }
+.is-stage .nl-hero-cats li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: .76rem; line-height: 1.3; }
+.is-stage .nl-hero-cats span { flex: 0 0 100%; color: var(--lux-mu); opacity: 1; white-space: normal; }
+.is-stage .nl-hero-cats em { opacity: 1; font-size: .72rem; text-align: start; color: var(--lux-gold); }
+.is-stage .nl-hero-cats b { font-size: .8rem; font-weight: 600; }
+.is-stage .nl-drum { grid-row: 6; grid-column: 2; justify-self: end; align-self: center; z-index: 1; background: none; border: 0; box-shadow: none; height: 210px; }
+.is-stage .nl-drum::after { border-color: var(--lux-gold); opacity: .65; }
+.is-stage .nl-drum-face { background: color-mix(in srgb, var(--lux-0) 82%, transparent); }
+
+.is-stage .nl-hero-actions { flex-wrap: nowrap; gap: 9px; margin-top: 8px; }
+.is-stage .nl-hero-actions button { height: 56px; border-radius: 999px; font-size: 1rem; font-weight: 600; box-shadow: none; }
+.is-stage .nl-btn-buy { flex: 1; background: #0b7a55; } .is-stage .nl-btn-sell { flex: 1; background: #bb2f28; }
+.is-stage .nl-btn-icon { flex: none; width: 56px; background: rgba(255, 255, 255, .09); }
+.is-stage .nl-hero button:focus-visible { outline: 2px solid var(--lux-gold); outline-offset: 3px; }
+/* No 3D here: the list and the wheel stay, without the empty space between. */
+.is-stage.is-flat .nl-hero-cats, .is-stage.is-flat .nl-drum { margin-top: 14px; }
+.is-stage.is-flat .nl-hero-main > .nl-hero-cats { max-width: none; }
+
+/* Worth a minute */
+.mn-card { padding: 4px 4px 14px; color: var(--nl-ink); }
+.mn-card h2 { margin: 0 0 14px; font-size: .92rem; font-weight: 600; letter-spacing: 0; color: var(--nl-sub); }
+.mn-big { display: block; font-size: clamp(38px, 13vw, 54px); line-height: 1.04; font-weight: 200; letter-spacing: -.06em; }
+.mn-big.is-loss { color: var(--nl-down); }
+[dir="rtl"] .mn-big { letter-spacing: 0; }
+.mn-card h3 { margin: 8px 0 5px; font-size: 1.12rem; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; color: var(--nl-ink); text-wrap: balance; }
+.mn-card p { margin: 0; font-size: .92rem; line-height: 1.5; color: var(--nl-sub); }
+.mn-acts { display: flex; gap: 8px; margin-top: 16px; }
+.mn-card button { width: auto !important; margin: 0 !important; border: 0; box-shadow: none; font: inherit; cursor: pointer; }
+.mn-card .mn-go { min-height: 50px; padding: 0 24px; border-radius: 999px; background: var(--nl-ink); color: var(--nl-bg); font-size: .96rem; font-weight: 600; }
+.mn-card .mn-later { min-height: 50px; padding: 0 16px; border-radius: 999px; background: none; color: var(--nl-sub); font-size: .96rem; font-weight: 500; }
+.mn-card .mn-go:active { transform: scale(.98); }
+.mn-dots { display: flex; margin: 8px 0 0 -10px; }
+.mn-card .mn-dots button { width: 44px !important; min-width: 0; height: 40px; min-height: 0; padding: 0 5px; background: none; display: grid; place-items: center; }
+.mn-dots i { width: 100%; height: 4px; border-radius: 9px; background: var(--nl-line); }
+.mn-dots .on i { background: #c79a45; }
+.mn-card .mn-said { margin-bottom: 14px; padding: 12px 16px; border-radius: 16px; background: rgba(var(--g-rgb), .13); color: var(--nl-ink); }
+
+/* Bottom bar and chat bubble, in the same lacquer on every page */
+html.wl-v3 .wl-bottom-nav { background: color-mix(in srgb, var(--g) 12%, #0b1712) !important; border-color: rgba(255, 255, 255, .1) !important; box-shadow: 0 18px 36px -14px rgba(4, 14, 9, .65) !important; }
+html.wl-v3 .wl-nav-item { color: var(--lux-mu) !important; }
+html.wl-v3 .wl-nav-item.active, html.wl-v3 .wl-nav-item.active .wl-nav-label { color: var(--lux-gold) !important; }
+html.wl-v3 .wl-nav-item.active .wl-nav-icon { background: #0e2019 !important; color: var(--lux-gold) !important; box-shadow: 0 0 0 1.5px #c79a45, 0 10px 20px -8px rgba(0, 0, 0, .7) !important; }
+html.wl-v3 .wlc-fab:not(.wlc-fab-open) { background: #0d211a; color: var(--lux-ink); box-shadow: 0 0 0 1.5px #c79a45, 0 10px 24px -8px rgba(4, 14, 9, .7); }
+html.wl-v3 .wl-nav-fab { box-shadow: 0 0 0 5px color-mix(in srgb, var(--g) 12%, #0b1712), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -8px 16px rgba(0, 0, 0, .45); }
+/* The light page's real colour (v2.css), for the sheet's rounded top. */
+html.wl-v3[data-wl-light] .is-stage .nl-hero::after { background: #f4f7f6; }
