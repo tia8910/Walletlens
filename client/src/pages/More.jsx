@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../components/Icon'
-import Logo from '../components/Logo'
+import PageSet from '../components/PageSet'
 import { useLanguage } from '../LanguageContext'
 import { useTheme, THEMES } from '../ThemeContext'
 import { useZakatOn } from '../zakatSwitch'
@@ -89,11 +89,8 @@ export default function More() {
   const first = shown[0]?.items[0]?.on || (shownLinks[0] && (() => openLink(shownLinks[0]))) || (settingsHit && (() => go('/settings')))
 
   return (
-    <div className="nl-more">
-      <header className="nl-more-h">
-        <Logo size={34} />
-        <div><small>{t('nlMoreSub')}</small><h1>{t('nlMore')}</h1></div>
-      </header>
+    <div className="nl-more av av-more">
+      <PageSet page="more" title={t('nlMore')} sub={t('nlMoreSub')}>
       <label className="nl-more-find">
         <Icon name="search" size={18} />
         <input type="search" value={q} placeholder={t('moreFind')} aria-label={t('moreFind')} enterKeyHint="go"
@@ -101,7 +98,9 @@ export default function More() {
           onKeyDown={e => { if (e.key === 'Enter' && first) { track('more_search_go', { len: q.length }); first() } }} />
         {searching && <button type="button" className="nl-more-find-x" aria-label="Clear" onClick={() => setQ('')}><Icon name="x" size={16} /></button>}
       </label>
+      </PageSet>
       {!searching && <h2 className="nl-more-ask">{t('moreAsk')}</h2>}
+      <div className="av-pair">
       {shown.map(g => (
         <section key={g.id} className="nl-more-goal" style={{ '--j': g.hue }}>
           <div className="nl-more-goal-h">
@@ -117,6 +116,7 @@ export default function More() {
           </div>
         </section>
       ))}
+      </div>
       {searching && !shown.length && !shownLinks.length && !settingsHit && <p className="nl-more-none">{t('moreNone')}</p>}
       {(!searching || settingsHit) && <section className="nl-more-g">
         <h2>{t('setAppearance')}</h2>

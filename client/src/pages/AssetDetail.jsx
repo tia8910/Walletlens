@@ -5,6 +5,7 @@ import { getAnnualDividend, getDividendYield } from '../data/assets'
 import { track } from '../analytics'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import CoinLogo from '../components/CoinLogo'
+import PageSet from '../components/PageSet'
 import TargetCard from '../components/TargetCard'
 import Icon from '../components/Icon'
 import TradeSheet from '../components/TradeSheet'
@@ -287,6 +288,31 @@ export default function AssetDetail() {
   // stablecoins, whose flows are payments rather than positions.
   const showFlow = !!coin?.symbol && !isNonCryptoId(coinId) && !isStablecoin(coinId, coin.symbol)
 
+  const actions = (
+      <div className="detail-actions">
+        <button className="action-btn buy-btn detail-act" onClick={() => { setSheetType('buy'); setSheetOpen(true); track('asset_trade_open', { trade_type: 'buy', coin_id: coinId, asset_category: categoryFor(coinId) }) }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Buy {coin?.symbol}
+        </button>
+        {holdings && (
+          <button className="action-btn sell-btn detail-act" onClick={() => { setSheetType('sell'); setSheetOpen(true); track('asset_trade_open', { trade_type: 'sell', coin_id: coinId, asset_category: categoryFor(coinId) }) }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Sell {coin?.symbol}
+          </button>
+        )}
+        {holdings && (
+          // A price alert for this asset: Alerts > Price Alerts, with the
+          // form open and this asset chosen, the same as the bell beside it
+          // in the Holdings list.
+          <button className="action-btn alert-btn detail-act" aria-label={`${t('paSetPriceAlert')}: ${coin?.symbol || ''}`} title={t('paSetPriceAlert')}
+            onClick={() => { track('asset_alert_open', { coin_id: coinId }); navigate('/dashboard', { state: { tab: 'alerts', alertCoin: coinId } }) }}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></svg>
+            {t('alertShort')}
+          </button>
+        )}
+      </div>
+  )
+
   // ── v2 asset page ───────────────────────────────────────────────────
   const isRealAsset = String(coinId || '').startsWith('other:')
   const v2Hero = v2 && (() => {
@@ -294,16 +320,8 @@ export default function AssetDetail() {
     const pNow = price || lastClose
     return (
       <>
-        <div className="ac-head">
-          <button className="ac-ib" onClick={() => navigate(-1)} aria-label={t('back') || 'Back'}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <CoinLogo image={coin?.image} symbol={coin?.symbol} coinId={coin?.id} size={40} className="coin-logo" />
-          <div className="ac-name">
-            <b>{coin?.name}</b>
-            <small>{coin?.symbol}{coin?.categoryLabel && coin.category !== 'crypto' ? ` · ${coin.categoryLabel}` : ''}</small>
-          </div>
-        </div>
+        <PageSet page="asset" onBack={() => navigate(-1)} asset={coin && { ...coin, coin_id: coinId, coin_symbol: coin.symbol, coin_name: coin.name, category: holdings?.category || coin.category }}
+          backLabel={<span className="ac-name"><b>{coin?.name}</b><small>{coin?.symbol}{coin?.categoryLabel && coin.category !== 'crypto' ? ` · ${coin.categoryLabel}` : ''}</small></span>}>
 
         <div className="ac-price">
           <div>
@@ -329,6 +347,9 @@ export default function AssetDetail() {
           )}
         </div>
 
+        {actions}
+        </PageSet>
+
         {/* A flat or a car has no market chart: its own panel follows instead. */}
         {!isRealAsset && <IndicatorChart coinId={coinId} symbol={coin?.symbol} name={coin?.name} price={price} onLastClose={setLastClose} />}
         {showFlow && <MoneyFlowCard symbol={coin.symbol} />}
@@ -341,7 +362,7 @@ export default function AssetDetail() {
 
 
   return (
-    <div className={`page${v2 ? ' ac-page' : ''}`}>
+    <div className={`page${v2 ? ' ac-page av av-asset' : ''}`}>
       {v2Hero}
       {!v2 && <>
       <button className="back-btn" onClick={() => navigate(-1)}>
@@ -593,29 +614,7 @@ export default function AssetDetail() {
       </div>
       )}
 
-      {/* Buy/Sell actions */}
-      <div className="detail-actions">
-        <button className="action-btn buy-btn detail-act" onClick={() => { setSheetType('buy'); setSheetOpen(true); track('asset_trade_open', { trade_type: 'buy', coin_id: coinId, asset_category: categoryFor(coinId) }) }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Buy {coin?.symbol}
-        </button>
-        {holdings && (
-          <button className="action-btn sell-btn detail-act" onClick={() => { setSheetType('sell'); setSheetOpen(true); track('asset_trade_open', { trade_type: 'sell', coin_id: coinId, asset_category: categoryFor(coinId) }) }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Sell {coin?.symbol}
-          </button>
-        )}
-        {holdings && (
-          // A price alert for this asset: Alerts > Price Alerts, with the
-          // form open and this asset chosen, the same as the bell beside it
-          // in the Holdings list.
-          <button className="action-btn alert-btn detail-act" aria-label={`${t('paSetPriceAlert')}: ${coin?.symbol || ''}`} title={t('paSetPriceAlert')}
-            onClick={() => { track('asset_alert_open', { coin_id: coinId }); navigate('/dashboard', { state: { tab: 'alerts', alertCoin: coinId } }) }}>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" /><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0" /></svg>
-            {t('alertShort')}
-          </button>
-        )}
-      </div>
+      {!v2 && actions}
 
       <TradeSheet
         open={sheetOpen}

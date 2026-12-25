@@ -186,7 +186,7 @@ function FanChart({ band, start, goal, months, crossMonth, label }) {
 }
 
 /* ── component ──────────────────────────────────────────────────────────── */
-export default function GrowthPlan({ enriched = [], prices = {}, transactions = [], totalValue = 0, totalInvested = 0, asPage = false, initialGoal = null }) {
+export default function GrowthPlan({ enriched = [], prices = {}, transactions = [], totalValue = 0, totalInvested = 0, asPage = false, top = null, initialGoal = null }) {
   const { t } = useLanguage()
   // As a page (route /grow) the content is always "open" and rendered inline —
   // no trigger button, no overlay, no history juggling.
@@ -380,10 +380,8 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
       : 'a starting guess. Set it to what you really invest'
     : 'your choice'
 
-  const growthBody = () => (
+  const answer = () => (
     <>
-      {/* ── The answer ── */}
-      <div className="gp-answer gp-answer--v2">
         <div className="gp-money-toggle" role="group" aria-label={t('gpMoneyShownIn')}>
           <button type="button" className={realMoney ? 'on' : ''} aria-pressed={realMoney} onClick={() => setRealMoney(true)}>Today's money</button>
           <button type="button" className={!realMoney ? 'on' : ''} aria-pressed={!realMoney} onClick={() => setRealMoney(false)}>Future dollars</button>
@@ -396,14 +394,16 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
           Most likely between <b>${fmtN(sim.p25Terminal)}</b> and <b>${fmtN(sim.p75Terminal)}</b>.
           In a weak decade, about <b>${fmtN(sim.p10Terminal)}</b>.
         </p>
+    </>
+  )
+  const split = () => (
         <div className="gp-split">
           <span><i style={{ background: 'rgba(255,255,255,0.35)' }} />You have <b>${fmtN(totalValue)}</b></span>
           <span><i style={{ background: 'rgba(var(--g-rgb),0.55)' }} />You add <b>${fmtN(putIn)}</b></span>
           <span><i style={{ background: 'var(--g)' }} />Growth <b>{sim.p50Terminal - totalValue - putIn >= 0 ? '+' : '−'}${fmtN(Math.abs(sim.p50Terminal - totalValue - putIn))}</b></span>
         </div>
-      </div>
-
-      {/* ── Built on you ── */}
+  )
+  const basis = () => (
       <div className="gp-basis">
         <p className="gp-basis-h"><Icon name="wallet" size={13} /> Built on your portfolio</p>
         <div className="gp-basis-mix">
@@ -419,8 +419,8 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
           with swings of about {(mixP.sig * 100).toFixed(0)}%. Monthly amount: {monthlyNote}.
         </p>
       </div>
-
-      {/* ── Two dials, right under the answer they change ── */}
+  )
+  const dials = () => (
       <div className="gp-controls gp-controls--v2">
         <label className="gp-slider">
           <span>Invest <b>${fmtN(inputs.monthly)}</b> a month</span>
@@ -433,8 +433,8 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
             value={Math.round(inputs.months / 12)} onChange={e => setYears(Number(e.target.value))} />
         </label>
       </div>
-
-      {/* ── Your goal — editable ── */}
+  )
+  const goalCard = () => (
       <div className="gp-goalcard">
         <label className="gp-goal-row">
           <span className="gp-goal-lbl">{t('gpMyGoal')}</span>
@@ -469,8 +469,9 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
           )}
         </p>
       </div>
-
-      {/* ── Chart, with a plain caption ── */}
+  )
+  const chart = () => (
+    <>
       <FanChart band={sim.band} start={totalValue} goal={inputs.goal} months={inputs.months} crossMonth={crossMonth} label={t('gpChartLabel')} />
       <div className="gp-legend">
         <span><i className="gp-dot" style={{ background: 'var(--g)' }} /> Likely</span>
@@ -478,6 +479,27 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
         <span><i className="gp-dot" style={{ background: 'rgba(var(--g-rgb),0.12)' }} /> 8 in 10 outcomes</span>
         <span><i className="gp-dot" style={{ background: '#fbbf24' }} /> Goal</span>
       </div>
+    </>
+  )
+  // What the answer is made of, as the portfolio laid on its side.
+  const bar = () => (
+    <div className="gp-lay" aria-hidden="true">
+      <i style={{ '--c': '#8b9a93', flexGrow: Math.max(1, totalValue) }} /><i style={{ '--c': '#1faa66', flexGrow: Math.max(1, putIn) }} />
+      <i style={{ '--c': '#e2ae3c', flexGrow: Math.max(1, sim.p50Terminal - totalValue - putIn) }} />
+    </div>
+  )
+
+  const growthBody = () => (
+    <>
+      {/* As a page the answer stands in the top, with its two dials and the
+          chart they move right under it; as a panel everything stacks. */}
+      {top ? <>
+        {top(answer(), Math.min(290, 110 + 60 * Math.log2(1 + sim.p50Terminal / Math.max(1, totalValue))))}
+        {dials()}{chart()}{bar()}{split()}{goalCard()}{basis()}
+      </> : <>
+        <div className="gp-answer gp-answer--v2">{answer()}{split()}</div>
+        {basis()}{dials()}{goalCard()}{chart()}
+      </>}
 
       {/* ── How to actually get there ── */}
       {(needMonthly > inputs.monthly || (yearsAtCurrent && yearsAtCurrent > inputs.months / 12)) && (() => {
@@ -602,7 +624,7 @@ export default function GrowthPlan({ enriched = [], prices = {}, transactions = 
   // On the /grow route the parent page supplies the header + back button, so we
   // render the body inline with no trigger and no overlay chrome.
   if (asPage) {
-    if (!(profile && sim)) return <p className="gnw-msg">{t('gpBuildingModel')}</p>
+    if (!(profile && sim)) return <>{top?.()}<p className="gnw-msg">{t('gpBuildingModel')}</p></>
     return (
       <div className="gp-body gp-body--page">
         {growthBody()}

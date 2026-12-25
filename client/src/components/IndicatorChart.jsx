@@ -1,3 +1,4 @@
+import PriceLadder from './PriceLadder'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { track } from '../analytics'
@@ -23,7 +24,7 @@ function fmtPrice(n) {
 
 const INTRADAY = ['15m', '1h', '4h']
 
-export default function IndicatorChart({ coinId, symbol, name, price, source = 'asset', onLastClose }) {
+export default function IndicatorChart({ coinId, symbol, name, price, source = 'asset', onLastClose, signalFirst = false }) {
   const { t, lang } = useLanguage()
   // Every visit opens on daily candles.
   const [tf, setTf] = useState(DEFAULT_TIMEFRAME)
@@ -153,8 +154,51 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
     </div>
   )
 
+  const signal = calc && (P.signals.on || P.cross.on) && (
+      <div className="ac-sig">
+        {P.signals.on && (last ? (
+          <>
+            <div className="ac-sig-top">
+              <span className={`ac-pill ${last.side === 'buy' ? 'is-buy' : 'is-sell'}`}>{last.side === 'buy' ? 'BUY' : 'SELL'}</span>
+              <b className={last.side === 'buy' ? 'is-buy' : 'is-sell'}>{last.side === 'buy' ? t('acBuySignal') : t('acSellSignal')}</b>
+              <small>{rel(cs[last.i].t)} · ${fmtPrice(last.entry)}</small>
+            </div>
+            <p className={`ac-status is-${last.forming ? 'forming' : last.outcome?.status || 'open'}`}>
+              {last.forming ? t('acSigForming')
+                : last.outcome?.status === 'stopped' ? t('acSigStopped')
+                : last.outcome?.status === 'tp' ? (last.outcome.hit === last.targets.length ? t('acSigAllTp') : t('acSigTp')(last.outcome.hit))
+                : t('acSigOpen')}
+            </p>
+            <PriceLadder sig={last} now={pNow} fmt={fmtPrice} />
+            {calc.stats?.n >= 3 && (
+              <p className="ac-note ac-record">{t('acTrackRecord')(calc.stats.n, Math.round(calc.stats.rate * 100), calc.stats.stopped)}</p>
+            )}
+          </>
+        ) : <p className="ac-note">{t('acNoSignal')}</p>)}
+        {calc.trend && (
+          <div className="ac-trend">
+            <span className={`ac-tag is-${calc.trend.dir}`}>{t('acTrend')}</span>
+            <span>{(calc.trend.dir === 'up' ? t('acTrendUp') : calc.trend.dir === 'down' ? t('acTrendDown') : t('acTrendMixed')).replace('{slow}', P.cross.slow)}</span>
+            {calc.trend.rsi != null && (
+              <span className={`ac-rsi is-${calc.trend.rsiZone}`}>RSI {Math.round(calc.trend.rsi)} · {t(calc.trend.rsiZone === 'overbought' ? 'acRsiOverbought' : calc.trend.rsiZone === 'oversold' ? 'acRsiOversold' : calc.trend.rsiZone === 'firm' ? 'acRsiFirm' : 'acRsiSoft')}</span>
+            )}
+          </div>
+        )}
+        {P.cross.on && (
+          <div className="ac-gc">
+            <span className={`ac-tag${bigCross?.kind === 'death' ? ' is-bad' : ''}`}>{bigCross ? (bigCross.kind === 'golden' ? t('acGoldenCross') : t('acDeathCross')) : `EMA ${P.cross.mid}/${P.cross.slow}`}</span>
+            <span>
+              {bigCross ? `${rel(cs[bigCross.i].t)} · ` : ''}
+              {slowNow != null && pNow > 0 ? `${pNow >= slowNow ? t('acPriceAbove') : t('acPriceBelow')} EMA ${P.cross.slow}` : ''}
+            </span>
+          </div>
+        )}
+      </div>
+    )
+
   return (
     <div className="ic-root">
+      {signalFirst && signal}
       <div className="ac-chart">
         {timeframes}
         {chart(300)}
@@ -162,53 +206,7 @@ export default function IndicatorChart({ coinId, symbol, name, price, source = '
         {candleData.closeOnly && cs.length > 0 && <p className="ac-note">{t('acCloseOnly')}</p>}
       </div>
 
-      {calc && (P.signals.on || P.cross.on) && (
-        <div className="ac-sig">
-          {P.signals.on && (last ? (
-            <>
-              <div className="ac-sig-top">
-                <span className={`ac-pill ${last.side === 'buy' ? 'is-buy' : 'is-sell'}`}>{last.side === 'buy' ? 'BUY' : 'SELL'}</span>
-                <b>{last.side === 'buy' ? t('acBuySignal') : t('acSellSignal')} · {rel(cs[last.i].t)}</b>
-                <small>${fmtPrice(last.entry)}</small>
-              </div>
-              <p className={`ac-status is-${last.forming ? 'forming' : last.outcome?.status || 'open'}`}>
-                {last.forming ? t('acSigForming')
-                  : last.outcome?.status === 'stopped' ? t('acSigStopped')
-                  : last.outcome?.status === 'tp' ? (last.outcome.hit === last.targets.length ? t('acSigAllTp') : t('acSigTp')(last.outcome.hit))
-                  : t('acSigOpen')}
-              </p>
-              <div className="ac-levels">
-                <div className={`ac-lv is-sl${last.outcome?.status === 'stopped' ? ' is-hit' : ''}`}><small>SL{last.outcome?.status === 'stopped' ? ' ✕' : ''}</small><b>{fmtPrice(last.stop)}</b></div>
-                {last.targets.map((v, k) => {
-                  const reached = (last.outcome?.hit || 0) > k
-                  return <div key={k} className={`ac-lv is-tp${reached ? ' is-hit' : ''}`}><small>TP{k + 1}{reached ? ' ✓' : ''}</small><b>{fmtPrice(v)}</b></div>
-                })}
-              </div>
-              {calc.stats?.n >= 3 && (
-                <p className="ac-note ac-record">{t('acTrackRecord')(calc.stats.n, Math.round(calc.stats.rate * 100), calc.stats.stopped)}</p>
-              )}
-            </>
-          ) : <p className="ac-note">{t('acNoSignal')}</p>)}
-          {calc.trend && (
-            <div className="ac-trend">
-              <span className={`ac-tag is-${calc.trend.dir}`}>{t('acTrend')}</span>
-              <span>{(calc.trend.dir === 'up' ? t('acTrendUp') : calc.trend.dir === 'down' ? t('acTrendDown') : t('acTrendMixed')).replace('{slow}', P.cross.slow)}</span>
-              {calc.trend.rsi != null && (
-                <span className={`ac-rsi is-${calc.trend.rsiZone}`}>RSI {Math.round(calc.trend.rsi)} · {t(calc.trend.rsiZone === 'overbought' ? 'acRsiOverbought' : calc.trend.rsiZone === 'oversold' ? 'acRsiOversold' : calc.trend.rsiZone === 'firm' ? 'acRsiFirm' : 'acRsiSoft')}</span>
-              )}
-            </div>
-          )}
-          {P.cross.on && (
-            <div className="ac-gc">
-              <span className={`ac-tag${bigCross?.kind === 'death' ? ' is-bad' : ''}`}>{bigCross ? (bigCross.kind === 'golden' ? t('acGoldenCross') : t('acDeathCross')) : `EMA ${P.cross.mid}/${P.cross.slow}`}</span>
-              <span>
-                {bigCross ? `${rel(cs[bigCross.i].t)} · ` : ''}
-                {slowNow != null && pNow > 0 ? `${pNow >= slowNow ? t('acPriceAbove') : t('acPriceBelow')} EMA ${P.cross.slow}` : ''}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      {!signalFirst && signal}
 
       {P.patterns?.on && patterns && (
         <div className="ac-pat" aria-label={t('acPatterns')}>

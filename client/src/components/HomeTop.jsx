@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import HoldingsDrum from './HoldingsDrum'
 import { useLanguage } from '../LanguageContext'
 import { track } from '../analytics'
@@ -12,20 +12,10 @@ import { isStablecoin } from '../stablecoins'
 import HomeStage from './HomeStage'
 import MinuteCard from './MinuteCard'
 
-// On a phone the top of Home is a stage: the portfolio as a live 3D object
-// with the card's own figures and buttons around it. Wider screens keep the
-// card. Marked on <html> so the header above it wears the same colour.
-const PHONE = '(max-width: 699px)'
-function useStage(on) {
-  const mq = typeof window !== 'undefined' ? window.matchMedia?.(PHONE) : null
-  const [phone, setPhone] = useState(() => !!mq?.matches)
-  useEffect(() => {
-    if (!mq) return undefined
-    const f = () => setPhone(mq.matches)
-    mq.addEventListener?.('change', f)
-    return () => mq.removeEventListener?.('change', f)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const stage = phone && on
+// The top of Home is a stage: the portfolio as a live 3D object with the
+// card's own figures and buttons around it, once there is something priced to
+// stand there. Marked on <html> so other pieces can make room for it.
+function useStage(stage) {
   useEffect(() => {
     if (!stage) return undefined
     document.documentElement.setAttribute('data-lux', 'home')
@@ -166,15 +156,6 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
   }[mood]
 
   const stage = useStage(enriched.some(h => h.value > 0))
-  const acts = useRef(null)
-  // While the hero's buttons are on screen the chat bubble keeps clear of them.
-  useEffect(() => {
-    const root = document.documentElement
-    if (!stage || !acts.current || typeof IntersectionObserver === 'undefined') return undefined
-    const eye = new IntersectionObserver(([x]) => root.toggleAttribute('data-lux-top', x.isIntersecting), { rootMargin: '-110px 0px 0px' })
-    eye.observe(acts.current)
-    return () => { eye.disconnect(); root.removeAttribute('data-lux-top') }
-  }, [stage])
   const [flat, setFlat] = useState(false)          // no 3D on this phone
   const [fall, setFall] = useState(null)           // { crypto: 30 }: the object after a bad month
   const fallen = fall ? enriched.reduce((s, h) => s + (h.value || 0) * (/^stock:/.test(h.coin_id) ? fall.stock || 0 : /^(fiat|metal|other|bond):/.test(h.coin_id) || isStablecoin(h.coin_id, h.coin_symbol) ? 0 : fall.crypto || 0) / 100, 0) : 0
@@ -247,7 +228,7 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
               ))}
             </ul>
           )}
-          <div className="nl-hero-actions" ref={acts}>
+          <div className="nl-hero-actions">
             <button type="button" className="nl-btn-buy" onClick={onBuy}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t('buy')}
             </button>
@@ -263,9 +244,11 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
         {enriched.length > 0 && <HoldingsDrum holdings={enriched} label={t('nlHoldings')} onAsset={onAsset} priceOf={(h) => (h.price > 0 ? price(h.price, cv) : '')} />}
       </section>
 
+      <div className="nl-first">
       {stage && !isDemo && <MinuteCard enriched={enriched} money={v => priv(price(v, cv))} price={v => price(v, cv)} crash={fall} onBackup={onBackup}
         onCrash={f => { setFall(f); if (f) try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* stays put */ } }} />}
 
+      <div className="nl-first-b">
       {sentimentSlot && <div className="nl-sentiment">{sentimentSlot}</div>}
 
       <div className="nl-quick">
@@ -281,6 +264,8 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M10 3v18" /></svg>
           <b>{t('nlCsv')}</b>
         </button>
+      </div>
+      </div>
       </div>
 
       {watchItems.length > 0 && (

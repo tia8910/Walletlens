@@ -4339,7 +4339,6 @@ export default function Dashboard() {
           conv={curConv} currency={displayCurrency} onCurrency={() => setHomeCurPicker(true)}
         />
       )}
-      {nlHomeView && activeTab === 'overview' && !isDemo && <RateCard holdings={enriched.length} />}
       {showTabGrid ? (
       <div className="dvx-tabgrid">
         {tabs.map(tab => (
@@ -4530,6 +4529,7 @@ export default function Dashboard() {
                 <span><b>{t('nlInsights')}</b><small>{t('nlInsightsSub')}</small></span>
                 <svg className="nl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
               </button>
+              {!isDemo && <RateCard holdings={enriched.length} />}
               <SupportNudge busy={sheetOpen || importChooser} holdingsCount={enriched.length} />
             </>
           )}
