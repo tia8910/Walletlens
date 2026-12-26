@@ -88,6 +88,15 @@ describe('the critical path stays lean', () => {
     expect(graph.packages.has('react-router-dom')).toBe(true)
   })
 
+  it('keeps recharts off the Dashboard chunk\'s static imports', () => {
+    // A static import made the Dashboard wait for the whole charts chunk
+    // (~440 KB raw) before it could render anything, although the default
+    // Home shows no recharts chart at all. It loads when a chart mounts.
+    const dash = join(src, 'pages', 'Dashboard.jsx')
+    expect(staticImports(dash)).not.toContain('recharts')
+    expect(readFileSync(dash, 'utf8')).toMatch(/import\('recharts'\)/)
+  })
+
   it('loads the Drive auto-backup dynamically', () => {
     const app = readFileSync(join(src, 'App.jsx'), 'utf8')
     expect(app).toMatch(/import\('\.\/driveAutoBackup'\)/)
@@ -148,5 +157,19 @@ describe('the market snapshot paints from whichever source answers first', () =>
       .slice(0, 3000)
     expect(fn).toMatch(/first\.label === 'snapshot'/)
     expect(fn).toMatch(/cgPromise\.then\(/)
+  })
+})
+
+// Home's lesson card imports the Academy catalog with import() so the
+// catalog — every lesson's text in every app language, ~23 KB gzip — loads
+// after Home has painted. A static import anywhere else in Dashboard's graph
+// silently undoes that: VideoThumb took `youtubeId` from the catalog, which
+// put the whole of it on the Dashboard's critical path.
+describe('Home loads the Academy catalog lazily', () => {
+  const graph = staticGraph(join(src, 'pages', 'Dashboard.jsx'))
+
+  it('does not statically reach data/academyVideos from Dashboard', () => {
+    expect(graph.files.has(join(src, 'components', 'LatestLesson.jsx'))).toBe(true)
+    expect(graph.files.has(join(src, 'data', 'academyVideos.js'))).toBe(false)
   })
 })
