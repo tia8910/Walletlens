@@ -1,5 +1,7 @@
 /* The smart read: one open section of the page, in the theme's colours. */
 .sr { padding: 26px 0 34px; border-bottom: 1px solid var(--hair, var(--border)); color: var(--ink-a, var(--text)); --m: var(--mute, var(--text-muted)); --u: var(--gain, #16a34a); --d: var(--loss, #dc2626); --tone: var(--u); }
+/* Its place, held while the candles load; the finished panel is taller than a phone screen. */
+.sr.is-wait { box-sizing: border-box; min-height: 100vh; }
 .sr.is-down { --tone: var(--d); } .sr.is-none { --tone: var(--m); }
 .sr-k { font-size: 14px; font-weight: 600; color: var(--trim-t, var(--m)); }
 html .av .sr h2 { margin: 4px 0 0; font-size: clamp(36px, 10vw, 54px) !important; line-height: 1.08; font-weight: 200 !important; letter-spacing: -.055em !important; color: var(--tone); text-wrap: balance; }

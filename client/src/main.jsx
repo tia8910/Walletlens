@@ -4,8 +4,10 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
-import { LanguageProvider } from './LanguageContext'
+import { LanguageProvider, initialLanguage } from './LanguageContext'
+import { translations, loadLanguage } from './i18n'
 import { ThemeProvider } from './ThemeContext'
+import { applySettings } from './settingsUtils'
 import { initAutoTrack, initErrorTracking, initHumanSignal, setInterestSegments } from './analytics'
 import { INTERESTS_EVENT } from './data/interestsEvent'
 import { applyMsStore } from './msStore'
@@ -153,9 +155,40 @@ function handoffRequested() {
   catch { return false }
 }
 
+/**
+ * Mount once the visitor's dictionary is here.
+ *
+ * Only English is in the entry bundle (see i18n.js). Mounting straight away
+ * drew every non-English visitor the whole app in English, then fetched their
+ * dictionary and re-rendered all of it: on a mid-range phone over 4G, about
+ * three seconds of the wrong language, and a second full render on top.
+ *
+ * Index.html now preloads that chunk alongside the entry (the inline script
+ * vite.config.js writes), so it is usually already here and this waits for
+ * nothing; the boot splash stays up meanwhile. The cap keeps a slow or failed
+ * fetch from holding the app hostage: it then opens in English as it used to.
+ */
 function mountApp() {
+  let lang = 'en'
+  try { lang = initialLanguage() } catch {}
+  if (translations[lang]) return renderApp()
+  // How long to wait before drawing in English after all. A local, not a
+  // module constant: mountApp() runs above this point in the module, and a
+  // top-level const declared down here would still be in its dead zone.
+  const waitMs = 2500
+  let done = false
+  const go = () => { if (!done) { done = true; renderApp() } }
+  setTimeout(go, waitMs)
+  loadLanguage(lang).then(go, go)
+}
+
+function renderApp() {
   // Before React replaces #root: the splash's copy plays its exit over the app.
   handOffSplash()
+  // Font size, compact spacing and ticker visibility, before the first render.
+  // An inline script in index.html has already set the font size, so that the
+  // prerendered page paints at it too.
+  applySettings()
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <ErrorBoundary>
