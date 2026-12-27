@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { useLanguage } from '../LanguageContext'
-import { homeObject, catOfHolding, lookOf } from '../onboardModel'
+import { homeObject, objectKey, catOfHolding, lookOf } from '../onboardModel'
 import HomeStage from './HomeStage'
 
 // The top of a page: a dark set in the theme's own colour with the title, the
@@ -39,7 +39,7 @@ export default function PageSet({ page, title, sub, onBack, backLabel, enriched,
   const [flat, setFlat] = useState(false)
   const known = useKnownHoldings(!!(enriched || asset))
   const rows = enriched || known
-  const shape = rows.map(h => `${h.coin_id}:${Math.round(h.value / 10)}`).join()
+  const shape = objectKey(rows)
   const step = Math.round(tall / 10) * 10
   const one = asset && `${asset.coin_id}|${asset.coin_symbol || ''}`
   const obj = useMemo(() => {

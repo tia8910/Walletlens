@@ -11,6 +11,8 @@ const loadPricesSheet = () => import('./PricesSheet')
 const PricesSheet = lazy(loadPricesSheet)
 
 const TICKER_REFRESH_MS = 60_000
+// The drift's speed, px per ms: 27px a second, whatever the screen's refresh rate.
+const DRIFT_PX_MS = 0.027
 const CAL_REFRESH_MS = 30 * 60_000
 
 const IMPACT_COLOR = { high: '#ef4444', medium: '#f59e0b', low: '#eab308', holiday: '#64748b' }
@@ -320,76 +322,91 @@ function PriceTicker({ v3 = false }) {
     const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 2500)
     return () => { typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id) : clearTimeout(id) }
   }, [])
-  const pausedUntil = useRef(0)
-  const pause = (ms = 4000) => { pausedUntil.current = Date.now() + ms }
+  const runRef = useRef(null)
+  const holdRef = useRef(null)
   // ‹ and ›: a page either way, smoothly, with the drift held off meanwhile.
   const nudge = (dir) => {
     const el = stripRef.current
     if (!el) return
-    pause(5000)
+    holdRef.current?.(5000)
     el.scrollBy({ left: dir * Math.max(160, el.clientWidth * 0.7), behavior: 'smooth' })
   }
+  // The drift is an animation the browser runs off the main thread, not a
+  // frame loop. The strip is on every page for as long as the app is open,
+  // and a loop writing scrollLeft every frame made the browser restyle every
+  // other running animation (logo, bar icons, halos) every frame too:
+  // about a fifth of a 4x throttled CPU, on a page nobody was touching.
+  //
+  // While drifting, the scroll position is 0 and the row's own transform moves.
+  // The moment a hand, wheel or key is on it, the same position is handed to
+  // scrollLeft and it is an ordinary scroller; left alone, it is handed back.
   useEffect(() => {
-    const el = stripRef.current
-    if (!v3 || !el) return
+    const el = stripRef.current, run = runRef.current
+    if (!v3 || !el || !run) return
+    const still = !run.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // half: from an item to its copy. Moving the row by that changes nothing.
+    let half = 0, view = 0, total = 0
+    const measure = () => {
+      const kids = run.children
+      half = kids.length ? kids[kids.length / 2].offsetLeft - kids[0].offsetLeft : 0
+      view = el.clientWidth
+      total = run.offsetWidth
+    }
+    let anim = null, timer = 0, until = 0
+    const at = () => (anim ? ((anim.currentTime || 0) % (half / DRIFT_PX_MS)) * DRIFT_PX_MS : el.scrollLeft)
+    const land = () => {               // drift → scroll position
+      if (!anim) return
+      const x = at() + el.scrollLeft
+      anim.cancel(); anim = null
+      el.scrollLeft = x < 2 ? x + half : x
+    }
+    const drift = () => {              // scroll position → drift
+      clearTimeout(timer)
+      if (anim || still || isScreenCovered()) return
+      const wait = until - Date.now()
+      if (wait > 0) { timer = setTimeout(drift, wait + 16); return }
+      measure()
+      if (half <= view) return
+      const x = el.scrollLeft % half
+      el.scrollLeft = 0
+      anim = run.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-half}px)` }], { duration: half / DRIFT_PX_MS, iterations: Infinity })
+      anim.currentTime = x / DRIFT_PX_MS
+    }
+    const hold = (ms = 4000) => { until = Math.max(until, Date.now() + ms); land(); drift() }
+    holdRef.current = hold
     // The row is drawn twice, so either edge can wrap to the same place in
     // the other copy: a swipe or ‹ › goes on in both directions forever.
-    //
-    // The sizes are cached, not read on every scroll. The drift scrolls the
-    // row every frame, and reading scrollWidth/clientWidth (or scrollLeft)
-    // there forced a synchronous layout per frame whenever anything else on
-    // the page had changed since the last one — and on the empty Home the
-    // vault animation changes something every frame. Measured on a 4x
-    // throttled CPU that was ~15% of the main thread, forever, for a strip
-    // whose size only changes when its items or the window do.
-    let half = 0, view = 0
-    const measure = () => { half = el.scrollWidth / 2; view = el.clientWidth }
-    measure()
-    // `seen` is where the row actually is: what the drift last wrote, or
-    // what a scroll event reported. The drift steps from it without reading
-    // the DOM back.
-    let seen = el.scrollLeft
-    const wrap = () => {
-      seen = el.scrollLeft
+    const onScroll = () => {
+      const x = el.scrollLeft
+      if (anim) { if (x) hold(); return }   // scrolled by something else
+      until = Math.max(until, Date.now() + 800)   // a fling is still going
       // Chips change width as prices load and digits change, so measure
       // again on the way to an edge — rare, and the jump lands exactly.
-      if (seen < 2 || seen >= half * 2 - view - 40) measure()
+      if (x < 2 || x >= total - view - 40) measure()
       if (half <= view) return
-      if (seen < 2) el.scrollLeft = seen += half
-      else if (seen >= half * 2 - view - 2) el.scrollLeft = seen -= half
+      if (x < 2) el.scrollLeft = x + half
+      else if (x >= total - view - 2) el.scrollLeft = x - half
     }
-    if (seen < 2) el.scrollLeft = seen = half
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
-    ro?.observe(el)
-    const opts = { passive: true }
-    const hold = () => pause()
-    el.addEventListener('scroll', wrap, opts)
-    for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) el.addEventListener(ev, hold, opts)
-    // The drift: slow, and never while a hand is on the row or just left it.
-    let raf = 0, pos = seen
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    // No drift behind a full-screen layer (the first-run welcome): the frame
-    // loop stops outright rather than idling, and starts again when it goes.
-    const run = () => { if (!raf && !still && !isScreenCovered()) raf = requestAnimationFrame(step) }
-    const halt = () => { cancelAnimationFrame(raf); raf = 0 }
-    const offCover = onScreenCover(covered => (covered ? halt() : run()))
-    const step = () => {
-      if (Date.now() > pausedUntil.current && !document.hidden) {
-        // Sub-pixel steps accumulate in `pos`; scrollLeft rounds them away.
-        if (Math.abs(pos - seen) > 2) pos = seen
-        pos += 0.45
-        el.scrollLeft = pos
-        seen = Math.round(pos)
-      } else pos = seen
-      raf = requestAnimationFrame(step)
-    }
-    run()
+    // Chips or window resized: carry on from the same place at the new size.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { land(); measure(); drift() }) : null
+    ro?.observe(el); ro?.observe(run)
+    const opts = { passive: true }, grab = () => hold()
+    el.addEventListener('scroll', onScroll, opts)
+    const grabs = ['pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown']
+    for (const ev of grabs) el.addEventListener(ev, grab, opts)
+    // No drift behind a full-screen layer (the first-run welcome).
+    const offCover = onScreenCover(covered => { if (!anim) drift(); else if (covered) anim.pause(); else anim.play() })
+    measure()
+    if (el.scrollLeft < 2 && half > view) el.scrollLeft = half
+    drift()
     return () => {
-      halt()
+      clearTimeout(timer)
+      land()
+      holdRef.current = null
       offCover()
       ro?.disconnect()
-      el.removeEventListener('scroll', wrap)
-      for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) el.removeEventListener(ev, hold)
+      el.removeEventListener('scroll', onScroll)
+      for (const ev of grabs) el.removeEventListener(ev, grab)
     }
   }, [v3, displayItems.length])
 
@@ -435,8 +452,10 @@ function PriceTicker({ v3 = false }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>
         <div className="ticker-strip nl-ticker-strip" ref={stripRef} tabIndex={0} role="list" aria-label={t('tickerPrices')}>
-          {chips(displayItems, 0)}
-          {chips(displayItems, 1)}
+          <div className="nl-ticker-run" ref={runRef}>
+            {chips(displayItems, 0)}
+            {chips(displayItems, 1)}
+          </div>
         </div>
         <button type="button" className="nl-ticker-arrow" onClick={() => nudge(1)} aria-label="›" tabIndex={-1}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>

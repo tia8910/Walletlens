@@ -109,6 +109,9 @@ function buildTips(holdings, totalValue, totalPnLPct, mood, t, stats) {
 }
 
 // ── Component ─────────────────────────────────────────────────────────────
+// 36px a second, whatever the screen's refresh rate.
+const PX_MS = 0.036
+
 export default function SentimentTicker({ holdings = [], totalValue = 0, totalPnLPct = null }) {
   const { t, isRtl } = useLanguage()
   const [mood, setMood] = useState(null)   // 'bullish' | 'bearish' | 'neutral'
@@ -116,7 +119,6 @@ export default function SentimentTicker({ holdings = [], totalValue = 0, totalPn
   const [tips, setTips] = useState([])
   const trackRef = useRef(null)
   const animRef  = useRef(null)
-  const posRef   = useRef(0)
   const pauseRef = useRef(false)
 
   // Fetch sentiment once on mount
@@ -131,29 +133,34 @@ export default function SentimentTicker({ holdings = [], totalValue = 0, totalPn
     // `t` is a dependency: the ticker rebuilds when the language changes.
   }, [holdings, totalValue, totalPnLPct, mood, reading, t])
 
-  // Scroll animation
+  // The tips roll by as an animation the browser runs off the main thread. A
+  // frame loop here made every other animation on Home restyle each frame.
   useEffect(() => {
     const el = trackRef.current
-    if (!el || tips.length === 0) return
-    posRef.current = 0
-    el.style.transform = 'translateX(0px)'
+    if (!el?.animate || tips.length === 0) return
     // Right to left, the row starts at the right edge and runs off to the
     // left, so it has to travel rightwards. Moving it left, as in English,
     // carried every tip out of view and left Arabic readers an empty bar.
     const dir = isRtl ? 1 : -1
-
-    function step() {
-      if (!pauseRef.current) {
-        posRef.current += 0.6 * dir
-        const half = el.scrollWidth / 2
-        if (Math.abs(posRef.current) >= half) posRef.current = 0
-        el.style.transform = `translateX(${posRef.current}px)`
-      }
-      animRef.current = requestAnimationFrame(step)
+    let anim = null, half = 0
+    const roll = () => {
+      const w = el.scrollWidth / 2     // the tips are drawn twice
+      if (!w || w === half) return
+      const x = anim ? ((anim.currentTime || 0) * PX_MS) % half : 0
+      half = w
+      anim?.cancel()
+      anim = el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dir * half}px)` }], { duration: half / PX_MS, iterations: Infinity })
+      anim.currentTime = x / PX_MS
+      if (pauseRef.current) anim.pause()
+      animRef.current = anim
     }
-    animRef.current = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(animRef.current)
+    roll()
+    // Fonts arriving change the tips' width: same place, new length.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(roll) : null
+    for (const tip of el.children) ro?.observe(tip)
+    return () => { ro?.disconnect(); anim?.cancel(); animRef.current = null }
   }, [tips, isRtl])
+  const hold = (on) => { pauseRef.current = on; if (on) animRef.current?.pause(); else animRef.current?.play() }
 
   // Hold the strip's place while the reading is fetched. It always arrives
   // (a failed fetch reads as neutral), and it used to push Home down.
@@ -200,10 +207,10 @@ export default function SentimentTicker({ holdings = [], totalValue = 0, totalPn
         maskImage: 'linear-gradient(to right, transparent 0, black 3%, black 97%, transparent 100%)',
         WebkitMaskImage: 'linear-gradient(to right, transparent 0, black 3%, black 97%, transparent 100%)',
       }}
-        onMouseEnter={() => { pauseRef.current = true }}
-        onMouseLeave={() => { pauseRef.current = false }}
-        onTouchStart={() => { pauseRef.current = true }}
-        onTouchEnd={() => { pauseRef.current = false }}
+        onMouseEnter={() => hold(true)}
+        onMouseLeave={() => hold(false)}
+        onTouchStart={() => hold(true)}
+        onTouchEnd={() => hold(false)}
       >
         <div ref={trackRef} style={{ display: 'flex', alignItems: 'center', height: '100%', willChange: 'transform' }}>
           {doubled.map((tip, i) => (
