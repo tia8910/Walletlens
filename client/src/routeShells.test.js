@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AR_FEATURES } from './data/arabic.js'
+import { ARAB_PAGE } from './data/arabMarkets.js'
 
 // Every route React Router knows about needs a file at that path.
 //
@@ -41,6 +42,7 @@ const routed = [...app.matchAll(/<Route\s+path="([^"]+)"/g)]
 const written = new Set([
   ...[...prerender.matchAll(/write\(\s*'([^']+)'/g)].map((m) => m[1]),
   ...[...prerender.matchAll(/\{\s*path:\s*'([^']+)'/g)].map((m) => m[1]),
+  ...(prerender.includes('write(p.path, buildPage(') ? Object.values(ARAB_PAGE).map((p) => p.path) : []),
   ...Object.values(AR_FEATURES).map((f) => `/ar/${f.slug}`),
 ])
 

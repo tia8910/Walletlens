@@ -11,11 +11,15 @@
 export const COMPARISONS = [
   {
     slug: 'walletlens-vs-kubera',
+    checked: 'December 2026', source: { name: 'kubera.com', url: 'https://www.kubera.com/' },
+    answer: 'Kubera costs $250 a year and updates balances by linking your accounts. WalletLens is free and needs no account, but you add holdings yourself. Pick Kubera for automatic syncing, WalletLens for cost and privacy.',
+    pickThem: ['You want bank, broker and crypto balances to update by themselves', 'You want document storage and shared access for a family', 'Paying about $250 a year is fine'],
+    pickUs: ['You do not want to pay or link accounts', 'You want buy and sell signals and price alerts', 'You want an Arabic, French, Spanish, German or Italian interface'],
     competitor: 'Kubera',
     tagline: 'A free, private, no-account net-worth tracker vs. a paid all-asset wealth tracker.',
     summary: 'WalletLens vs Kubera: both track your whole net worth across crypto, stocks and more, but WalletLens is free with no account and keeps data on your device, while Kubera is a paid subscription that links your accounts for automatic syncing.',
     rows: [
-      { feature: 'Price', walletlens: 'Free forever', them: 'Paid (~$199–$249/yr, publicly listed)' },
+      { feature: 'Price', walletlens: 'Free forever', them: '$250 a year (Essentials), 14 day trial' },
       { feature: 'Account required', walletlens: 'No account', them: 'Account required' },
       { feature: 'Crypto support', walletlens: 'Yes', them: 'Yes' },
       { feature: 'Stocks & ETFs', walletlens: 'Yes', them: 'Yes' },
@@ -29,11 +33,15 @@ export const COMPARISONS = [
   },
   {
     slug: 'walletlens-vs-coinstats',
+    checked: 'December 2026', source: { name: 'coinstats.app/pricing', url: 'https://coinstats.app/pricing/' },
+    answer: 'CoinStats is better for active crypto users who want wallets and exchanges to sync. WalletLens is better for people who also own stocks, gold, cash or property and want one free view with no account.',
+    pickThem: ['You hold crypto across many wallets and exchanges', 'You want transactions to sync by themselves', 'You use DeFi and want those positions read for you'],
+    pickUs: ['You also own stocks, gold, cash or property', 'You do not want to connect wallets or API keys', 'You want every feature without a paid tier'],
     competitor: 'CoinStats',
     tagline: 'A free all-asset net-worth tracker vs. a crypto-first portfolio app with paid tiers.',
     summary: 'WalletLens vs CoinStats: CoinStats is a popular crypto-led tracker with exchange and wallet sync on a freemium model, while WalletLens is a fully free, no-account net-worth tracker that covers crypto, stocks, metals and cash with data kept on your device.',
     rows: [
-      { feature: 'Price', walletlens: 'Free forever', them: 'Freemium (paid tiers for full features)' },
+      { feature: 'Price', walletlens: 'Free forever', them: 'Free tier (10 portfolios), Premium $13.99 a month billed yearly' },
       { feature: 'Account required', walletlens: 'No account', them: 'Account required' },
       { feature: 'Crypto support', walletlens: 'Yes', them: 'Yes (crypto-first)' },
       { feature: 'Stocks & ETFs', walletlens: 'Yes', them: 'Limited' },
@@ -65,11 +73,15 @@ export const COMPARISONS = [
   },
   {
     slug: 'walletlens-vs-delta',
+    checked: 'December 2026', source: { name: 'delta.app/en/pro', url: 'https://delta.app/en/pro' },
+    answer: 'Delta, owned by eToro, is a polished mobile tracker. Its free plan covers 10 assets and PRO costs $53.88 a year. WalletLens has no asset limit and no paid plan, but it does not sync with exchanges or brokers.',
+    pickThem: ['You want exchange and broker connections', 'You hold 10 assets or fewer, or are happy to pay', 'You want the same account on several devices'],
+    pickUs: ['You hold more than 10 assets and want to stay free', 'You do not want an account', 'You want signals, risk checks and zakat in the same app'],
     competitor: 'Delta',
     tagline: 'A free no-account net-worth tracker vs. a freemium crypto & stock portfolio app.',
     summary: 'WalletLens vs Delta: Delta is a well-designed mobile portfolio app for crypto and stocks on a freemium model that requires an account, while WalletLens is fully free, needs no account, and tracks all asset classes with data stored on your device.',
     rows: [
-      { feature: 'Price', walletlens: 'Free forever', them: 'Freemium (Delta PRO)' },
+      { feature: 'Price', walletlens: 'Free forever', them: 'Free tier (10 assets), PRO $53.88 a year' },
       { feature: 'Account required', walletlens: 'No account', them: 'Account required' },
       { feature: 'Crypto support', walletlens: 'Yes', them: 'Yes' },
       { feature: 'Stocks & ETFs', walletlens: 'Yes', them: 'Yes' },
@@ -153,6 +165,80 @@ export const COMPARISONS = [
     ],
     verdict: 'Personal Capital (now Empower) is a strong free dashboard for US investors who want automatic account aggregation and detailed retirement projections. WalletLens is the better choice when you want native crypto, no account, no bank linking, and full on-device privacy. Pick Personal Capital for hands-off account syncing and planning; pick WalletLens for a free, private, crypto-inclusive net-worth tracker.',
   },
+  {
+    slug: 'walletlens-vs-sharesight',
+    checked: 'December 2026', source: { name: 'help.sharesight.com', url: 'https://help.sharesight.com/au/plans-overview' },
+    answer: 'Sharesight is the stronger choice for share investors who need dividend and tax reports. Its free plan covers 1 portfolio and 10 holdings. WalletLens has no holding limit and adds crypto, gold and property, but it does not produce tax reports.',
+    pickThem: ['You need dividend income and capital gains reports for tax', 'You mainly own shares and ETFs', 'You want trades imported from a broker'],
+    pickUs: ['You own more than shares', 'You hold more than 10 investments and want to stay free', 'You want your portfolio stored on your own device'],
+    competitor: 'Sharesight',
+    tagline: 'A free all-asset tracker vs. a share portfolio and tax reporting service.',
+    summary: 'WalletLens vs Sharesight: Sharesight is built for share investors who need dividend and tax reports, free up to 10 holdings. WalletLens is free with no limit and covers crypto, gold and property.',
+    rows: [
+      { feature: 'Price', walletlens: 'Free, no paid plan', them: 'Free up to 10 holdings, then a paid plan' },
+      { feature: 'Account required', walletlens: 'No account', them: 'Account required' },
+      { feature: 'Dividend and tax reports', walletlens: 'No (exports a transaction file)', them: 'Yes, its main strength' },
+      { feature: 'Stocks & ETFs', walletlens: 'Yes', them: 'Yes' },
+      { feature: 'Gold and property', walletlens: 'Yes', them: 'As custom investments' },
+      { feature: 'Where the portfolio is stored', walletlens: 'On your device', them: 'In the cloud' },
+      { feature: 'Buy and sell signals', walletlens: 'Yes', them: 'No' },
+    ],
+    verdict: 'If your question is what your shares returned after dividends and what to report at tax time, Sharesight answers it and WalletLens does not. If your question is what everything you own is worth today, WalletLens answers it for free and without an account.',
+  },
+  {
+    slug: 'walletlens-vs-ghostfolio',
+    checked: 'December 2026', source: { name: 'github.com/ghostfolio', url: 'https://github.com/ghostfolio/ghostfolio' },
+    answer: 'Ghostfolio is open source and free if you run it on your own server. WalletLens is also open source and free, and needs no server: it opens in a browser and stores the portfolio on your device.',
+    pickThem: ['You are happy to run a server with Docker', 'You want your portfolio on your own server, reachable from any device', 'You mostly want long term performance figures'],
+    pickUs: ['You want to start in a minute with nothing to install', 'You want screenshot or voice entry', 'You want signals, alerts and zakat'],
+    competitor: 'Ghostfolio',
+    tagline: 'Two open source trackers: one runs on your device, one on your server.',
+    summary: 'WalletLens vs Ghostfolio: both are open source and private. Ghostfolio is free when you host it yourself. WalletLens needs no server and stores your portfolio on your device.',
+    rows: [
+      { feature: 'Price', walletlens: 'Free, no paid plan', them: 'Free if self-hosted, or a paid cloud plan' },
+      { feature: 'Setup', walletlens: 'Open a web page or the app', them: 'Run a server, or use their cloud' },
+      { feature: 'Licence', walletlens: 'MIT', them: 'AGPL-3.0' },
+      { feature: 'Where the portfolio is stored', walletlens: 'On your device', them: 'On your server or their cloud' },
+      { feature: 'Stocks, ETFs and crypto', walletlens: 'Yes', them: 'Yes' },
+      { feature: 'Screenshot and voice entry', walletlens: 'Yes', them: 'No' },
+      { feature: 'Works across devices', walletlens: 'By backup code or your Google Drive', them: 'Yes, through the server' },
+    ],
+    verdict: 'Both keep your data out of a stranger\'s database. Ghostfolio suits people who enjoy running their own server and want one place to log in from everywhere. WalletLens suits people who want the same privacy with nothing to set up.',
+  },
+  {
+    slug: 'walletlens-vs-rotki',
+    checked: 'December 2026', source: { name: 'docs.rotki.com', url: 'https://docs.rotki.com/premium/' },
+    answer: 'rotki is the better privacy choice for heavy crypto and DeFi users who need accounting. WalletLens is the better choice if you also own stocks, gold or property, or want something that runs on a phone.',
+    pickThem: ['You need crypto accounting and profit and loss reports', 'You use DeFi and want on-chain history decoded', 'You work on a computer'],
+    pickUs: ['You own stocks, gold, cash or property too', 'You want a phone app', 'You want something simple'],
+    competitor: 'rotki',
+    tagline: 'Two private, open source trackers: all assets on any device vs. deep crypto accounting on a computer.',
+    summary: 'WalletLens vs rotki: both are open source and keep data local. rotki goes deep on crypto accounting on a computer. WalletLens covers stocks, gold, cash and crypto on phone and web.',
+    rows: [
+      { feature: 'Price', walletlens: 'Free, no paid plan', them: 'Free with limits, paid tier about €25 a month' },
+      { feature: 'Main focus', walletlens: 'Everything you own', them: 'Crypto accounting' },
+      { feature: 'Runs on', walletlens: 'Web, Android, Windows, Chrome', them: 'Windows, macOS, Linux' },
+      { feature: 'Licence', walletlens: 'MIT', them: 'AGPL-3.0' },
+      { feature: 'Reads wallets and exchanges for you', walletlens: 'No', them: 'Yes' },
+      { feature: 'Stocks, gold and property', walletlens: 'Yes', them: 'Not its focus' },
+    ],
+    verdict: 'rotki is hard to beat for a private crypto ledger. It is more than most people need if crypto is one part of what they own, and that is where WalletLens fits.',
+  },
 ]
 
 export const findComparison = (slug) => COMPARISONS.find(c => c.slug === slug)
+
+/**
+ * The questions under a comparison, from its own facts. The page and the
+ * prerendered copy both use this, so they cannot say different things.
+ */
+export function comparisonFaqs(c) {
+  const price = c.rows.find(r => r.feature === 'Price')?.them
+  const n = c.competitor
+  return [
+    ...(c.answer ? [{ q: `Which is better, WalletLens or ${n}?`, a: c.answer }] : []),
+    { q: `Is WalletLens a free alternative to ${n}?`, a: `Yes. WalletLens is free with no paid plan, and needs no account. It covers crypto, stocks and ETFs from more than 20 countries, gold, silver, cash and property.${price ? ` ${n}: ${price}.` : ''}` },
+    ...(c.pickThem ? [{ q: `When should I choose ${n} instead?`, a: `${c.pickThem.join('. ')}.` }] : []),
+    { q: 'What does WalletLens not do?', a: 'It does not sync with banks, brokers or exchanges, so you add holdings by screenshot, voice, file or hand. It does not place trades and it is not a licensed adviser.' },
+  ]
+}

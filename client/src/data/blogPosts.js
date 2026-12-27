@@ -37,6 +37,71 @@ export function relatedPosts(slug, n = 3) {
 
 const EVERGREEN = [
   {
+    slug: 'portfolio-trackers-compared',
+    title: 'Portfolio Trackers Compared: Price, Privacy and Limits',
+    date: 'December 27, 2026',
+    readTime: '6 min read',
+    summary: 'Nine portfolio trackers side by side: what each costs, where your data is stored, what it covers, and who should pick it. Prices checked December 2026.',
+    content: `
+**Short answer:** pick **Kubera** if you will pay for automatic bank and broker syncing, **Empower** for the same thing free in the United States, **CoinStats** for crypto spread over many wallets, **Sharesight** for dividend and tax reports, **Ghostfolio** if you run your own server, **rotki** for private crypto accounting, and **WalletLens** if you want everything you own in one free app with no account.
+
+We make WalletLens, so read this with that in mind. Each entry says where another tool is the better choice, and links to the page we checked.
+
+## Side by side
+
+| Tracker | Cost | Account | Portfolio stored | Covers |
+| --- | --- | --- | --- | --- |
+| WalletLens | Free, no paid plan | No | On your device | Crypto, stocks, gold, cash, property |
+| Kubera | $250 a year | Yes | Cloud | Almost anything, with bank links |
+| Empower | Free | Yes | Cloud | United States bank and broker accounts |
+| CoinStats | Free tier, Premium $13.99 a month billed yearly | Yes | Cloud | Crypto and DeFi first |
+| Delta | Free for 10 assets, PRO $53.88 a year | Yes | Cloud | Crypto, stocks, funds |
+| Sharesight | Free for 10 holdings, then paid | Yes | Cloud | Shares and ETFs |
+| Ghostfolio | Free on your own server | Yes, on that server | Your server | Stocks, ETFs, crypto |
+| rotki | Free with limits, paid about 25 euros a month | No, for local use | Your computer | Crypto accounting |
+| Spreadsheet | Free | No | Your file | Whatever you type |
+
+Prices were checked in December 2026 and change often. Confirm on the maker's site before you pay.
+
+## Which one fits you?
+
+- **"I want balances to update by themselves."** Kubera, or Empower in the United States. Both need you to link accounts. WalletLens cannot do this.
+- **"I only own crypto, in many wallets."** CoinStats, or rotki if privacy matters most.
+- **"I need dividend and tax reports."** Sharesight.
+- **"I own a bit of everything and do not want to pay."** WalletLens.
+- **"I do not want my holdings in somebody's cloud."** WalletLens on a phone or browser, Ghostfolio on your own server, rotki on a computer.
+- **"I own Saudi, Egyptian or Emirati stocks."** WalletLens covers [Arab markets with gold and crypto](/arab-stocks-gold-crypto-tracker), in Arabic too.
+
+## The trade that decides it
+
+Automatic syncing and privacy pull against each other. A tracker that updates itself needs a login or an API key for each account, and a company in the middle that holds it. A tracker that asks for none of that needs you to add your trades.
+
+WalletLens takes the second side and shortens the work: a [screenshot read on your device](/import-portfolio-from-screenshot), [your voice](/add-holdings-by-voice), or a spreadsheet file. If you make twenty trades a day, syncing is worth the cost. If you make a few a month, it probably is not.
+
+## One by one
+
+- [WalletLens vs Kubera](/vs/walletlens-vs-kubera)
+- [WalletLens vs CoinStats](/vs/walletlens-vs-coinstats)
+- [WalletLens vs Empower](/vs/walletlens-vs-empower)
+- [WalletLens vs Delta](/vs/walletlens-vs-delta)
+- [WalletLens vs Sharesight](/vs/walletlens-vs-sharesight)
+- [WalletLens vs Ghostfolio](/vs/walletlens-vs-ghostfolio)
+- [WalletLens vs rotki](/vs/walletlens-vs-rotki)
+- [WalletLens vs a spreadsheet](/vs/walletlens-vs-spreadsheet)
+
+## Where we checked
+
+- Kubera: [kubera.com](https://www.kubera.com/)
+- CoinStats: [coinstats.app/pricing](https://coinstats.app/pricing/)
+- Delta: [delta.app/en/pro](https://delta.app/en/pro)
+- Sharesight: [plan overview](https://help.sharesight.com/au/plans-overview)
+- Ghostfolio: [github.com/ghostfolio](https://github.com/ghostfolio/ghostfolio)
+- rotki: [docs.rotki.com](https://docs.rotki.com/premium/)
+
+Spotted something out of date? Write to contact@walletlens.live and we will fix it.
+`,
+  },
+  {
     slug: 'do-buy-sell-signals-work-backtest',
     title: 'Do Buy and Sell Signals Work? We Tested 129,915',
     seoTitle: 'Do Buy and Sell Signals Work? 129,915 Tested',

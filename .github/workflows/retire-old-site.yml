@@ -1,0 +1,39 @@
+name: Send walletlenslive.pages.dev to walletlens.live
+
+# Search engines and AI assistants still know the site by its first address.
+# This publishes a build there whose articles redirect (301) to the same pages
+# on walletlens.live, while the app itself keeps working for anyone whose
+# portfolio is saved at the old address. See client/scripts/retireOldSite.mjs.
+#
+# Run by hand, once. It touches only the 'walletlenslive' project, never
+# 'walletlenslive1', which serves walletlens.live. If that project is still
+# connected to Git in Cloudflare, disconnect it first or the next push will
+# replace this build.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+        working-directory: client
+      - run: npm run build && node scripts/retireOldSite.mjs
+        working-directory: client
+        env:
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy client/dist --project-name=walletlenslive --branch=main

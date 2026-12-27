@@ -60,6 +60,11 @@
   gtag('js', new Date());
   gtag('config', 'G-69L5NCXNGB');
   if (!inPlayApp) gtag('config', 'AW-18295184733');
+  // The same event the app sends (src/aiReferral.js), for visits that land here.
+  try {
+    var ai = (document.referrer + ' ' + (new URLSearchParams(location.search).get('utm_source') || '')).match(/(chatgpt|perplexity|gemini|copilot|claude|grok|deepseek)(?=\.(?:com|ai|google|microsoft)|$)/i);
+    if (ai) gtag('event', 'ai_referral', { engine: ai[1].toLowerCase() });
+  } catch (e) {}
   addEventListener('load', function () { var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=G-69L5NCXNGB'; document.head.appendChild(g) }, { once: true });
 </script>
 <style>
@@ -642,7 +647,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
 </article>
 </main>
 <div class="wrap"><footer><span>© 2026 WalletLens · Updated <time datetime="2026-12-25">25 December 2026</time></span>
-  <nav aria-label="Footer"><a href="/dashboard/">Open the app</a><a href="/investment-management-app/">Investment management app</a><a href="/blog/">Blog</a><a href="/youtube/">YouTube</a><a href="/faq/">FAQ</a><a href="/about/">About</a><a href="/zakat-calculator/">Zakat calculator</a><a href="/zakat/">Zakat</a><a href="/portfolio-guardian/">Portfolio Guardian</a><a href="/import-portfolio-from-screenshot/">Screenshot import</a><a href="/add-holdings-by-voice/">Voice import</a><a href="/chrome-extension/">Chrome extension</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></div>
+  <nav aria-label="Footer"><a href="/dashboard/">Open the app</a><a href="/investment-management-app/">Investment management app</a><a href="/arab-stocks-gold-crypto-tracker/">Arab markets</a><a href="/blog/">Blog</a><a href="/youtube/">YouTube</a><a href="/faq/">FAQ</a><a href="/about/">About</a><a href="/zakat-calculator/">Zakat calculator</a><a href="/zakat/">Zakat</a><a href="/portfolio-guardian/">Portfolio Guardian</a><a href="/import-portfolio-from-screenshot/">Screenshot import</a><a href="/add-holdings-by-voice/">Voice import</a><a href="/chrome-extension/">Chrome extension</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></div>
 
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]

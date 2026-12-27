@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, resolve, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { MARKETS } from '../src/data/markets.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const LEDGER = resolve(HERE, 'seo-dates.json')
@@ -111,6 +112,7 @@ export function writeFacts(dist, origin, updated) {
       chrome_extension: 'https://chromewebstore.google.com/detail/walletlens-portfolio/ajmjdeobjjmabgonhaeaaehoepfafhbn',
     },
     assets: ['crypto', 'stocks', 'ETFs', 'gold', 'silver', 'platinum', 'copper', 'cash and currencies', 'bonds', 'property', 'custom assets'],
+    stock_markets: MARKETS.map(m => ({ country: m.code, exchange: m.exchange, currency: m.currency })),
     ways_to_add_holdings: ['screenshot, read on the device', 'voice in English or Arabic', 'Excel or CSV', 'by hand'],
     does: ['live net worth', 'profit and loss', 'buy and sell signals', 'price alerts', 'risk analysis', 'rebalancing', 'zakat calculation', 'Portfolio Guardian inheritance switch', 'CSV export for tax tools'],
     does_not: ['hold money or crypto', 'place trades', 'sync automatically with banks, brokers or exchanges', 'give licensed financial advice', 'file taxes'],

@@ -132,3 +132,10 @@ jobs:
           # it the upload lands as a preview on a random *.pages.dev hostname
           # and the custom domain keeps serving the previous build.
           command: pages deploy client/dist --project-name=walletlenslive1 --branch=main
+
+      - name: Tell IndexNow which pages changed
+        # Sends only public page addresses. A failure here must not fail a
+        # deploy that has already gone out.
+        continue-on-error: true
+        working-directory: client
+        run: node scripts/indexNow.mjs

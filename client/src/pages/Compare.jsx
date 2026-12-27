@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import Logo from '../components/Logo'
-import { findComparison } from '../data/comparisons'
+import { findComparison, comparisonFaqs } from '../data/comparisons'
 import { track } from '../analytics'
 
 const ARROW = (
@@ -41,7 +41,7 @@ export default function Compare() {
 
         <section className="tc-hero">
           <h1 className="tc-h1">WalletLens vs {c.competitor}</h1>
-          <p className="tc-sub">{c.tagline}</p>
+          <p className="tc-sub">{c.answer || c.tagline}</p>
           <div className="tc-cta-row">
             <button className="lp-cta-primary"
               onClick={() => { track('compare_cta', { slug }); navigate('/dashboard') }}>
@@ -50,6 +50,17 @@ export default function Compare() {
             </button>
           </div>
         </section>
+
+        {c.pickThem && (<>
+          <section className="tc-section">
+            <h2>Choose {c.competitor} if</h2>
+            <ul className="tc-list">{c.pickThem.map(x => <li key={x}>{x}</li>)}</ul>
+          </section>
+          <section className="tc-section">
+            <h2>Choose WalletLens if</h2>
+            <ul className="tc-list">{c.pickUs.map(x => <li key={x}>{x}</li>)}</ul>
+          </section>
+        </>)}
 
         <section className="tc-section">
           <h2>Feature comparison</h2>
@@ -71,6 +82,11 @@ export default function Compare() {
               ))}
             </tbody>
           </table>
+          {c.source && (
+            <p style={{ marginTop: '0.8rem', fontSize: '0.85rem' }}>
+              {c.competitor} facts checked {c.checked} against <a href={c.source.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--g-ink)' }}>{c.source.name}</a>. Prices change, so confirm there before you pay.
+            </p>
+          )}
         </section>
 
         <section className="tc-section">
@@ -84,6 +100,13 @@ export default function Compare() {
           <p style={{ marginTop: '1rem', fontSize: '0.8rem', opacity: 0.6 }}>
             Comparison reflects publicly documented features and is for general guidance, not endorsement or financial advice. Verify current pricing and features with each provider.
           </p>
+        </section>
+
+        <section className="tc-section">
+          <h2>Frequently asked questions</h2>
+          {comparisonFaqs(c).map(f => (
+            <div key={f.q} className="tc-faq"><h3>{f.q}</h3><p>{f.a}</p></div>
+          ))}
         </section>
 
         <footer className="tc-foot">
