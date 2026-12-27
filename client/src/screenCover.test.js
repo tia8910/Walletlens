@@ -51,10 +51,10 @@ describe('per-frame DOM work on the empty Home', () => {
     expect(code).not.toMatch(/fontSize: `\$\{[^}]*o\.s/)
   })
 
-  it('the ticker drift does not measure the strip every frame', () => {
-    const code = read('components/PriceTicker.jsx')
-    const step = code.slice(code.indexOf('const step = () => {'), code.indexOf('run()\n'))
-      .replace(/\/\/.*$/gm, '')
-    expect(step).not.toMatch(/scrollWidth|clientWidth|scrollLeft\s*[^=\s]/)
+  // A loop here ran on every page for as long as the app was open.
+  it('the ticker drift is an animation, not a frame loop', () => {
+    const code = read('components/PriceTicker.jsx').replace(/\/\/.*$/gm, '')
+    expect(code).not.toMatch(/requestAnimationFrame/)
+    expect(code).toMatch(/run\.animate\(\[\{ transform:/)
   })
 })

@@ -105,21 +105,27 @@ export default function HoldingsDrum({ holdings = [], label = 'Holdings', onAsse
     if (n < 3) return undefined
     paint(angle.current)
     if (reduced) return undefined
-    let raf = 0, last = 0, visible = true
-    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => { visible = e.isIntersecting }) : null
-    if (box.current && io) io.observe(box.current)
+    let raf = 0, timer = 0, last = 0, visible = true
+    // About 30 steps a second. The drum turns 18px a second, so a step is half
+    // a pixel, and the frames between cost the page as much as the ones that count.
+    const next = () => { timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(tick) }, 24) }
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf && !timer) { last = 0; next() } }) : null
     const tick = (t) => {
-      const dt = last ? Math.min(0.1, (t - last) / 1000) : 0
+      // Off screen the loop ends; coming back into view starts it again.
+      raf = 0
+      if (!visible) return
+      const dt = last ? Math.min(0.4, (t - last) / 1000) : 0
       last = t
       const idle = !hold.current && !drag.current && Date.now() >= resumeAt.current
       if (visible && !document.hidden && idle) {
         angle.current = (angle.current + dt * (step / SECONDS_PER_FACE)) % 360
         paint(angle.current)
       }
-      raf = requestAnimationFrame(tick)
+      next()
     }
-    raf = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(raf); io?.disconnect() }
+    next()
+    if (box.current && io) io.observe(box.current)
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf); io?.disconnect() }
   }, [n, reduced, faceH]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => clearTimeout(press.current), [])
