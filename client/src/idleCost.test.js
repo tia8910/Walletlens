@@ -44,3 +44,31 @@ describe('the 3D object comes to rest', () => {
     for (const m of ['wake()', 'pause(on)', 'set(t)']) expect(src).toMatch(new RegExp(m.replace(/[()]/g, '\\$&') + ' \\{[^\\n]*run\\(\\)'))
   })
 })
+
+describe('the 3D object appears without freezing the page', () => {
+  const src = read('onboardScene.js')
+  const prime = src.slice(src.indexOf('async function prime()'), src.indexOf('function run()'))
+  it('draws nothing until the pieces and shaders are ready', () => {
+    const run = src.slice(src.indexOf('function run()'), src.indexOf('function frame(now)'))
+    expect(run).toMatch(/if \(raf \|\| priming /)
+    expect(run).toMatch(/if \(primed\) raf = requestAnimationFrame\(frame\)\s+else prime\(\)/)
+    expect(prime).not.toMatch(/renderer\.render\(/)
+  })
+  it('can hand the page back before every piece and every shader', () => {
+    const loops = prime.split(/\n      for \(const /).slice(1)
+    expect(loops).toHaveLength(3)
+    for (const body of loops) expect(body.split('\n')[1].trim()).toBe('await breathe()')
+  })
+  it('prepares only what is on show', () => {
+    expect(prime).toMatch(/scene\.traverseVisible\(/)
+    expect(prime).not.toMatch(/renderer\.compile\(scene, camera\)/)
+  })
+  it('always starts drawing in the end, and stops if the scene is closed meanwhile', () => {
+    expect(prime).toMatch(/catch \{[^\n]*\}\s+primed = true; priming = false\s+awake = performance\.now\(\)\s+run\(\)/)
+    expect(prime).toMatch(/performance\.now\(\) < giveUp/)
+    expect(prime.match(/if \(stopped\) return/g).length).toBeGreaterThanOrEqual(3)
+  })
+  it('does not read shader logs in production', () => {
+    expect(src).toMatch(/checkShaderErrors = import\.meta\.env\.DEV/)
+  })
+})
