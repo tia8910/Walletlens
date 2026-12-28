@@ -9,17 +9,12 @@ import { hacks } from './academyContent.js'
 import synced from './academyVideoLinks.js'
 import { TITLE_BANK } from './academyTitles.js'
 import { translatedTitle } from './academyTitleI18n.js'
+import { youtubeId } from './youtubeId.js'
 
 export const YT_CHANNEL = 'https://www.youtube.com/@walletlensacademy'
 export const YT_SUBSCRIBE = `${YT_CHANNEL}?sub_confirmation=1`
 
-/** The 11 character id from a YouTube link of any shape, or from a bare id. */
-export function youtubeId(link) {
-  const s = String(link || '').trim()
-  if (/^[\w-]{11}$/.test(s)) return s
-  const m = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(s)
-  return m ? m[1] : ''
-}
+export { youtubeId }
 
 /** The privacy-enhanced player: no cookies are set until the viewer presses play. */
 /** The video on YouTube itself, for when it cannot play inside the app. */

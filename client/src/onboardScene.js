@@ -165,6 +165,9 @@ function studio(renderer) {
  * ({ key, look }: one great coin standing in the hoops, for a single asset),
  * floor (height of a red line under the object), hoopY (where the hoops hang).
  */
+// Less than this since the last frame drawn: skip one. See frame().
+const MIN_FRAME_MS = 9.5
+
 export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } = {}) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true })
@@ -330,12 +333,20 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
   }
 
   const v = { md: 0, fo: 0, fp: 0, hy: 70, hp: 0, x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
-  let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false
+  let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false, stopped = false
+  // Asks for the next frame. With nothing to draw no frame is asked for at
+  // all: an empty loop still wakes the page 60 to 120 times a second.
+  function run() { if (!raf && T && !paused && !stopped) raf = requestAnimationFrame(frame) }
   function frame(now) {
-    raf = requestAnimationFrame(frame)
-    if (!T || paused || document.hidden) { last = 0; return }
+    raf = 0
+    if (!T || paused) { last = 0; return }
     // At rest the last picture stays up; a touch or a change starts it again.
     if (T.rest && now - awake > T.rest && !T.drag) { last = 0; return }
+    run()
+    if (document.hidden) { last = 0; return }
+    // A 120 Hz screen gets every other frame: slow turns look the same and
+    // cost half. 60 and 90 Hz screens get all of theirs.
+    if (last && now - last < MIN_FRAME_MS) return
     resize()
     const ms = last ? now - last : 16
     last = now
@@ -410,14 +421,13 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
     }
     renderer.render(scene, camera)
   }
-  raf = requestAnimationFrame(frame)
-
   return {
     /** Draw again from now: something was touched. */
-    wake() { awake = performance.now() },
-    pause(on) { paused = on; if (!on) awake = performance.now() },
-    set(t) { awake = performance.now(); if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t },
+    wake() { awake = performance.now(); run() },
+    pause(on) { paused = on; if (!on) { awake = performance.now(); run() } },
+    set(t) { awake = performance.now(); if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t; run() },
     stop() {
+      stopped = true
       cancelAnimationFrame(raf)
       for (const [k, S] of [...slabs]) drop(k, S)
       scene.traverse(o => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.() })
