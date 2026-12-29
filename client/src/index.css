@@ -6345,6 +6345,7 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
 .alpha-score-card { padding: 1.25rem 1.35rem; }
 .alpha-score-label { font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.1rem; }
 .alpha-score-body { display: flex; align-items: center; gap: 1.5rem; }
+.alpha-score-body.is-pending { visibility: hidden; }
 .alpha-score-meta { flex: 1; }
 .alpha-score-grade { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 0.9rem; }
 .alpha-score-breakdown { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -6362,8 +6363,13 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
 .alpha-section-sub { font-size: 0.74rem; margin-top: 0.1rem; }
 
 /* Pulse dot */
-.alpha-pulse-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pulse-color, var(--g)); box-shadow: 0 0 0 0 var(--pulse-color, var(--g)); animation: alpha-pulse 1.8s ease-in-out infinite; }
-@keyframes alpha-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(var(--g-rgb),0.5); } 50% { box-shadow: 0 0 0 5px rgba(var(--g-rgb),0); } }
+/* The ring grows by transform and opacity, which the browser runs off the main
+   thread. A growing box-shadow repainted the page on every frame. */
+.alpha-pulse-dot { position: relative; display: inline-block; width: 7px; height: 7px; }
+.alpha-pulse-dot::before, .alpha-pulse-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+.alpha-pulse-dot::before { background: rgba(var(--g-rgb),0.5); animation: alpha-pulse 1.8s ease-in-out infinite; }
+.alpha-pulse-dot::after { background: var(--pulse-color, var(--g)); }
+@keyframes alpha-pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(2.43); opacity: 0; } }
 
 /* Signal rows */
 .alpha-signal-list { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -9423,24 +9429,30 @@ button:not(:disabled):active,
 /* ── Auto-generate buttons (premium gradient) ── */
 .vp-autogen-primary,
 .vp-autogen-btn {
-  position: relative; overflow: hidden;
-  background: linear-gradient(120deg, #10b981 0%, #0ea5e9 55%, #8b5cf6 100%);
-  background-size: 180% 180%;
+  position: relative; overflow: hidden; isolation: isolate;
   color: #fff; border: none; font-weight: 700; cursor: pointer;
-  animation: vp-gen-shift 5s ease-in-out infinite;
   box-shadow: 0 6px 18px rgba(16,185,129,0.28);
 }
 .vp-autogen-primary { padding: 0.75rem 1.3rem; border-radius: 12px; font-size: 0.9rem; }
-.vp-autogen-btn { padding: 0.42rem 0.85rem; border-radius: 10px; font-size: 0.78rem; box-shadow: 0 4px 12px rgba(16,185,129,0.25); flex-shrink: 0; }
+.vp-autogen-btn { background: #0ea5e9; padding: 0.42rem 0.85rem; border-radius: 10px; font-size: 0.78rem; box-shadow: 0 4px 12px rgba(16,185,129,0.25); flex-shrink: 0; }
+/* The gradient is a layer 1.8 times the button that slides under its text, and
+   the shine moves by transform: both run off the main thread. Animating
+   background-position and left repainted the button on every frame. The large
+   button takes its still gradient from .vp-btn-primary. */
+.vp-autogen-btn::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: auto; top: -40%; width: 180%; height: 180%;
+  background: linear-gradient(120deg, #10b981 0%, #0ea5e9 55%, #8b5cf6 100%);
+  animation: vp-gen-shift 5s ease-in-out infinite; pointer-events: none;
+}
 .vp-autogen-primary::after,
 .vp-autogen-btn::after {
-  content: ''; position: absolute; inset: 0; left: -60%; width: 45%;
+  content: ''; position: absolute; inset: 0 auto 0 -60%; width: 45%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
   animation: vp-gen-shine 3.2s ease-in-out infinite; pointer-events: none;
 }
 .vp-autogen-primary:hover, .vp-autogen-btn:hover { filter: brightness(1.05); }
-@keyframes vp-gen-shift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@keyframes vp-gen-shine { 0% { left: -60%; } 60%,100% { left: 130%; } }
+@keyframes vp-gen-shift { 0%,100% { transform: none; } 50% { transform: translateX(-44.444%); } }
+@keyframes vp-gen-shine { 0% { transform: none; } 60%,100% { transform: translateX(422.22%); } }
 .vp-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 
 /* ── "How Goals work" explainer ── */
