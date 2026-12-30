@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { claimStage } from '../stageHost'
+import { claimStage, savesData } from '../stageHost'
 import { homeObject, objectKey } from '../onboardModel'
 
 // The portfolio as one 3D object, on Home and at the top of the other pages.
@@ -9,7 +9,6 @@ import { homeObject, objectKey } from '../onboardModel'
 
 const REST_MS = 20000
 const HOME = { yaw: 38, size: 1 }
-export const savesData = () => { try { return !!navigator.connection?.saveData } catch { return false } }
 
 export default function HomeStage({ enriched, fall = null, label, onFail, obj: given = null, pose = HOME, extra = null }) {
   const box = useRef(null), stage = useRef(null)
