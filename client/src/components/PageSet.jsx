@@ -3,6 +3,7 @@ import { api } from '../api'
 import { useLanguage } from '../LanguageContext'
 import { homeObject, objectKey, catOfHolding, lookOf } from '../onboardModel'
 import HomeStage from './HomeStage'
+import { stageOff } from '../stageHost'
 
 // The top of a page: a dark set in the theme's own colour with the title, the
 // page's main control, and the portfolio as a live 3D object standing in the
@@ -36,7 +37,7 @@ export const lookOfAsset = (h) => lookOf({ id: h.coin_id, cat: catOfHolding(h), 
 
 export default function PageSet({ page, title, sub, onBack, backLabel, enriched, asset = null, tall = 200, className = '', children }) {
   const { t } = useLanguage()
-  const [flat, setFlat] = useState(false)
+  const [flat, setFlat] = useState(stageOff)
   const known = useKnownHoldings(!!(enriched || asset))
   const rows = enriched || known
   const shape = objectKey(rows)

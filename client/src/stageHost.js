@@ -8,11 +8,28 @@ import { logoSources } from './components/CoinLogo'
 
 let canvas = null, scene = null, loading = null, failed = false, owner = null, closing = 0, want = null
 
+// Whether this browser failed to start WebGL, kept for the tab's session only:
+// a graphics crash can be temporary, so the next visit tries again.
+const NO_GL = 'wl_no_webgl'
+const noGl = () => { try { return sessionStorage.getItem(NO_GL) === '1' } catch { return false } }
+
+export const savesData = () => { try { return !!navigator.connection?.saveData } catch { return false } }
+
+/**
+ * True when it is already known that no object will be shown. Ask during the
+ * first render: a page that opens the space and closes it after painting
+ * pushes everything under it.
+ */
+export const stageOff = () => failed || savesData() || noGl()
+
 function ensure() {
-  if (failed) return Promise.reject(new Error('no 3D here'))
+  if (failed || noGl()) return Promise.reject(new Error('no 3D here'))
   if (scene) return Promise.resolve(scene)
   return (loading ||= import('./onboardScene').then(({ createOnboardScene }) => {
-    scene = createOnboardScene(canvas, { logoUrls: logoSources })
+    try { scene = createOnboardScene(canvas, { logoUrls: logoSources }) } catch (e) {
+      try { sessionStorage.setItem(NO_GL, '1') } catch { /* asked again next load */ }
+      throw e
+    }
     if (want) scene.set(want)
     if (!owner) scene.pause(true)
     return scene
