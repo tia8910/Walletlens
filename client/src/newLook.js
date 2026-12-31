@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 
 // The light card redesign ("new look") is the only look now. It is a layer on top of v2: html.wl-v3 scopes every rule
 // in v3.css and switches on the new Home sections.
@@ -41,7 +41,9 @@ export function useNewLook() {
 
 /** Puts html.wl-v3 on while the new look is on, inside the app only. */
 export function useNewLookClass(active) {
-  useEffect(() => {
+  // Before paint, not after: from a plain effect the first frame of every app
+  // page was drawn in the old design, then the header and page moved.
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('wl-v3', !!active)
     return () => document.documentElement.classList.remove('wl-v3')
   }, [active])

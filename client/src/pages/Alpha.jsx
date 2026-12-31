@@ -83,6 +83,21 @@ function CoinCard({ coin, badge, badgeColor, reason, sub }) {
   )
 }
 
+// The score card's shape while prices load, for someone who holds something:
+// the same rows and one chip per asset class, so the cards below do not drop
+// when the score arrives.
+function pendingScore() {
+  try {
+    const classes = [...new Set(api.peekPortfolio().map(h => assetClass(h.coin_id)))]
+    if (!classes.length) return null
+    return {
+      pending: true, total: 0, color: 'var(--text-muted)', gradeKey: 'axLoadingSignals',
+      momentum: 0, momentumScore: 0, pnlScore: 0, divScore: 0, oppScore: 0,
+      mix: classes.map(name => ({ name, weight: 0 })),
+    }
+  } catch { return null }
+}
+
 // ── Animated pulse dot ────────────────────────────────────────────────────
 function PulseDot({ color = 'var(--g)' }) {
   return <span className="alpha-pulse-dot" style={{ '--pulse-color': color }} />
@@ -115,6 +130,7 @@ export default function Alpha() {
   const [gems, setGems]             = useState([])
   const [loading, setLoading]       = useState(true)
   const [lastUpdate, setLastUpdate] = useState(null)
+  const [pending] = useState(pendingScore)
   const refreshRef = useRef(null)
 
   useEffect(() => {
@@ -263,7 +279,7 @@ export default function Alpha() {
     }
   }
 
-  const alphaScore = calcAlphaScore(enriched, prices)
+  const alphaScore = calcAlphaScore(enriched, prices) || (loading ? pending : null)
 
   // My portfolio signals — every holding with a confirmed live price, of any
   // asset class. A stock down 9% on the day is exactly the thing this panel
@@ -324,7 +340,7 @@ export default function Alpha() {
       {alphaScore ? (
         <div className="glass-card alpha-score-card">
           <div className="alpha-score-label">{t('axScoreLabel')}</div>
-          <div className="alpha-score-body">
+          <div className={`alpha-score-body${alphaScore.pending ? ' is-pending' : ''}`} aria-hidden={alphaScore.pending || undefined}>
             <AlphaRing score={alphaScore.total} color={alphaScore.color} />
             <div className="alpha-score-meta">
               <div className="alpha-score-grade" style={{ color: alphaScore.color }}>{t(alphaScore.gradeKey)}</div>

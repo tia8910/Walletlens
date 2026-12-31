@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 // The v2 design is live: it is the app's only look, on /dashboard.
 //
@@ -25,7 +25,8 @@ export const homePath = () => V2_PATH
 
 /** Scopes every v2 style rule: they are all written under html.wl-v2. */
 export function useV2Class(active) {
-  useEffect(() => {
+  // Before paint, for the reason given in useNewLookClass.
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('wl-v2', active)
   }, [active])
 }
