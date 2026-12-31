@@ -65,6 +65,7 @@ const LANDING_PATH_SET = new Set([
   '/add-holdings-by-voice', '/blog', '/about', '/market-index',
   '/fear-and-greed-index', '/rebalancing-calculator', '/faq', '/privacy',
   '/zakat-calculator', '/ecosystem', '/youtube', '/export-portfolio-to-excel', '/crypto-portfolio-tax-report',
+  '/arab-stocks-gold-crypto-tracker',
 ])
 const LANDING_PREFIXES = [
   '/blog/', '/track/', '/calculator/', '/learn/', '/vs/', '/price/', '/ar/', '/admin/',
@@ -926,6 +927,8 @@ export default function App() {
           <Route path="/add-holdings-by-voice" element={<Landing />} />
           <Route path="/export-portfolio-to-excel" element={<Landing />} />
           <Route path="/crypto-portfolio-tax-report" element={<Landing />} />
+          <Route path="/arab-stocks-gold-crypto-tracker" element={<Landing />} />
+          <Route path="/ar/arab-stocks-gold-crypto-tracker" element={<Landing />} />
           <Route path="/zakat-calculator" element={<ZakatLanding />} />
           <Route path="/ecosystem" element={<EcosystemLanding />} />
           <Route path="/ar/zakat-calculator" element={<ZakatLanding />} />

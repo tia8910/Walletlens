@@ -6,7 +6,8 @@ import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { LanguageProvider } from './LanguageContext'
 import { ThemeProvider } from './ThemeContext'
-import { initAutoTrack, initErrorTracking, initHumanSignal, setInterestSegments } from './analytics'
+import { initAutoTrack, initErrorTracking, initHumanSignal, setInterestSegments, track } from './analytics'
+import { aiEngine } from './aiReferral'
 import { INTERESTS_EVENT } from './data/interestsEvent'
 import { applyMsStore } from './msStore'
 import { captureTopic } from './topicPage'
@@ -108,6 +109,9 @@ initAutoTrack()
 initErrorTracking()
 // Flag sessions that actually interacted, so crawler traffic can be segmented out.
 initHumanSignal()
+// Which AI assistant sent this visit, if one did.
+const engine = aiEngine(document.referrer, window.location.search)
+if (engine) track('ai_referral', { engine })
 // Label this browser by the asset classes it asked for, so every later event
 // can be read per segment. Set on every start, not only when the picker is
 // answered: doing it only on answer labels the moment somebody chose and

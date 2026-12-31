@@ -17,9 +17,10 @@ import { POSTS, relatedPosts } from '../src/data/blogPosts.js'
 import { TRACK_COINS, TRACK_STOCKS, TRACK_METALS, ALL_TRACK_ASSETS } from '../src/data/trackCoins.js'
 import { CALCULATORS } from '../src/data/calculators.js'
 import { GLOSSARY } from '../src/data/glossary.js'
-import { COMPARISONS } from '../src/data/comparisons.js'
+import { COMPARISONS, comparisonFaqs } from '../src/data/comparisons.js'
 import { PRICE_ASSETS } from '../src/data/priceAssets.js'
 import { AR_FEATURES, AR_LANDING, AR_COMPARISONS, AR_VS } from '../src/data/arabic.js'
+import { ARAB_PAGE, ARAB_MARKETS_SLUG } from '../src/data/arabMarkets.js'
 import { AR_POSTS } from '../src/data/arabicBlog.js'
 import { buildLandings, LANDING_ROUTES } from './landings/build.mjs'
 import { publishedVideos } from '../src/data/academyVideos.js'
@@ -1243,7 +1244,7 @@ ${arFaq.html}
 // Arabic free-net-worth-tracker landing
 {
   const arFaq = faqBlock(AR_LANDING.faq)
-  const body = `<h1>${esc(AR_LANDING.h1)}</h1>\n${AR_LANDING.bodyHtml}\n${arFaq.html}\n<h2>مقالات بالعربية</h2>\n<ul>${AR_POSTS.map(a => `<li><a href="/ar/blog/${a.slug}">${esc(a.title)}</a></li>`).join('')}</ul>\n<p><a href="/ar/import-portfolio-from-screenshot">الاستيراد من لقطة شاشة</a> · <a href="/ar/add-holdings-by-voice">الإضافة بالصوت</a> · <a href="/free-net-worth-tracker">English</a></p>`
+  const body = `<h1>${esc(AR_LANDING.h1)}</h1>\n${AR_LANDING.bodyHtml}\n${arFaq.html}\n<p><a href="/ar/${ARAB_MARKETS_SLUG}">الأسهم السعودية والمصرية والإماراتية مع الذهب والكريبتو</a></p>\n<h2>مقالات بالعربية</h2>\n<ul>${AR_POSTS.map(a => `<li><a href="/ar/blog/${a.slug}">${esc(a.title)}</a></li>`).join('')}</ul>\n<p><a href="/ar/import-portfolio-from-screenshot">الاستيراد من لقطة شاشة</a> · <a href="/ar/add-holdings-by-voice">الإضافة بالصوت</a> · <a href="/free-net-worth-tracker">English</a></p>`
   write('/ar/free-net-worth-tracker', buildPage({
     path: '/ar/free-net-worth-tracker',
     title: AR_LANDING.title,
@@ -1253,6 +1254,22 @@ ${arFaq.html}
     dir: 'rtl',
     jsonLd: [arFaq.jsonLd],
     alternates: hreflangPair('/free-net-worth-tracker', '/ar/free-net-worth-tracker'),
+    heroImage: true,
+  }))
+}
+
+// Arab markets: Tadawul, EGX, DFM, ADX, Qatar and Kuwait with gold and crypto.
+for (const lang of ['en', 'ar']) {
+  const p = ARAB_PAGE[lang]
+  const faq = faqBlock(p.faq)
+  write(p.path, buildPage({
+    path: p.path,
+    title: p.title,
+    description: p.description,
+    bodyHtml: `<h1>${esc(p.h1)}</h1>${p.body}\n${faq.html}\n<p>${lang === 'ar' ? `<a href="/${ARAB_MARKETS_SLUG}">English</a> · <a href="/ar/free-net-worth-tracker">متتبّع الثروة المجاني</a>` : `<a href="/ar/${ARAB_MARKETS_SLUG}" lang="ar">العربية</a> · <a href="/free-net-worth-tracker">Free net worth tracker</a>`}</p>`,
+    lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
+    jsonLd: [faq.jsonLd],
+    alternates: hreflangPair(`/${ARAB_MARKETS_SLUG}`, `/ar/${ARAB_MARKETS_SLUG}`),
     heroImage: true,
   }))
 }
@@ -1624,30 +1641,15 @@ for (const c of COMPARISONS) {
   const rowsHtml = c.rows.map(r =>
     `<tr><th scope="row">${esc(r.feature)}</th><td>${esc(r.walletlens)}</td><td>${esc(r.them)}</td></tr>`
   ).join('\n')
-  // AI-targeted Q&A — mirrors how people phrase queries to answer engines
-  // ("is there a free alternative to X?", "do I need an account?").
-  const vsFaq = faqBlock([
-    {
-      q: `Is WalletLens a free alternative to ${c.competitor}?`,
-      a: `Yes. WalletLens is a 100% free, no-account alternative to ${c.competitor} that tracks your whole net worth — crypto, US stocks and ETFs, precious metals, fiat and cash — in one dashboard, with no subscription and no credit card.`,
-    },
-    {
-      q: `Do I need an account or a bank login to use WalletLens?`,
-      a: `No. Unlike ${c.competitor}, WalletLens needs no sign-up, email, password, or bank/exchange login. Open it and start tracking immediately; you enter your holdings yourself.`,
-    },
-    {
-      q: `Is my financial data private with WalletLens?`,
-      a: `Yes. WalletLens stores all of your portfolio data locally in your browser (localStorage). Your holdings are never stored on any server; optional AI features process a transient snapshot and retain nothing.`,
-    },
-    {
-      q: `What assets can WalletLens track?`,
-      a: `Cryptocurrencies (Bitcoin, Ethereum and 10,000+ coins via CoinGecko), US stocks and ETFs, precious metals (gold, silver, platinum), fiat currencies and cash — your complete net worth in a single view.`,
-    },
-  ])
+  const vsFaq = faqBlock(comparisonFaqs(c))
   const vsBody = `
 <h1>WalletLens vs ${esc(c.competitor)}</h1>
-<p>${esc(c.tagline)}</p>
+<p>${esc(c.answer || c.tagline)}</p>
 <p><a href="/dashboard">Try WalletLens free →</a></p>
+${c.pickThem ? `<h2>Choose ${esc(c.competitor)} if</h2>
+<ul>${c.pickThem.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+<h2>Choose WalletLens if</h2>
+<ul>${c.pickUs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <h2>Feature comparison</h2>
 <table>
 <thead><tr><th>Feature</th><th>WalletLens</th><th>${esc(c.competitor)}</th></tr></thead>
@@ -1655,6 +1657,7 @@ for (const c of COMPARISONS) {
 ${rowsHtml}
 </tbody>
 </table>
+${c.source ? `<p>${esc(c.competitor)} facts checked ${esc(c.checked)} against <a href="${c.source.url}">${esc(c.source.name)}</a>. Prices change, so confirm there before you pay.</p>` : ''}
 <h2>The verdict</h2>
 <p>${esc(c.verdict)}</p>
 <p><a href="/dashboard">Open WalletLens free →</a></p>
@@ -1663,7 +1666,7 @@ ${vsFaq.html}
 <p><a href="/free-net-worth-tracker">Free net worth tracker</a> · <a href="/blog">Blog</a> · <a href="/about">About</a> · <a href="/">Home</a></p>`
   write('/vs/' + c.slug, buildPage({
     path: '/vs/' + c.slug,
-    title: `WalletLens vs ${c.competitor} — Free Comparison`,
+    title: brandTitle(`WalletLens vs ${c.competitor}: Price, Privacy, Features`),
     description: c.summary,
     bodyHtml: vsBody,
     jsonLd: [
@@ -2625,6 +2628,7 @@ const STATIC_ROUTES = [
   { path: '/free-net-worth-tracker', changefreq: 'weekly', priority: '0.9' },
   { path: '/crypto-and-stock-portfolio-tracker', changefreq: 'weekly', priority: '0.9' },
   { path: '/portfolio-tracker-no-account', changefreq: 'weekly', priority: '0.9' },
+  { path: `/${ARAB_MARKETS_SLUG}`, changefreq: 'monthly', priority: '0.9' },
   { path: '/investment-management-app', changefreq: 'weekly', priority: '1.0' },
   { path: '/import-portfolio-from-screenshot', changefreq: 'monthly', priority: '0.9' },
   { path: '/add-holdings-by-voice', changefreq: 'monthly', priority: '0.9' },
@@ -2653,6 +2657,7 @@ const AR_ROUTES = [
   '/ar/import-portfolio-from-screenshot',
   '/ar/add-holdings-by-voice',
   '/ar/zakat-calculator',
+  `/ar/${ARAB_MARKETS_SLUG}`,
   // /ar/vs/* excluded: they canonicalize to the English pages (see above).
   ...AR_POSTS.map(p => `/ar/blog/${p.slug}`),
 ]
@@ -2726,7 +2731,8 @@ try {
     newSection + '\n'
   )
   // The video lessons, each with what it teaches, ahead of the articles.
-  const llms = llmsNoVideos.replace(/\n## Blog articles/, `\n${llmsVideoSection({ origin: ORIGIN })}\n## Blog articles`)
+  const vsList = `## Comparisons\n\n${COMPARISONS.map(c => `- [WalletLens vs ${c.competitor}](${ORIGIN}/vs/${c.slug}/): ${c.answer || c.summary}`).join('\n')}\n`
+  const llms = `${llmsNoVideos.replace('## Original research', () => `${vsList}\n## Original research`)}`.replace(/\n## Blog articles/, `\n${llmsVideoSection({ origin: ORIGIN })}\n## Blog articles`)
   writeFileSync(resolve(DIST, 'llms.txt'), llms, 'utf8')
   console.log(`Wrote llms.txt (${POSTS.length} articles).`)
 
