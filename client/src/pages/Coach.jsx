@@ -208,8 +208,10 @@ export default function Coach() {
 
   const { t } = useLanguage()
   const navigate = useNavigate()
-  const [portfolio, setPortfolio]     = useState([])
-  const [prices, setPrices]           = useState({})
+  // Like Home, the first frame uses the holdings and last prices already on
+  // this device. Starting empty, the score arrived later and pushed the page down.
+  const [portfolio, setPortfolio]     = useState(() => { try { return api.peekPortfolio() } catch { return [] } })
+  const [prices, setPrices]           = useState(() => { try { return api.getCachedPrices(portfolio.map(h => h.coin_id).join(',')) } catch { return {} } })
   const [transactions, setTransactions] = useState([])
   const [targets, setTargets]         = useState([])
   const [coinTargets, setCoinTargets] = useState({})

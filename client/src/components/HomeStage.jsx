@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { claimStage } from '../stageHost'
-import { homeObject } from '../onboardModel'
+import { claimStage, savesData } from '../stageHost'
+import { homeObject, objectKey } from '../onboardModel'
 
 // The portfolio as one 3D object, on Home and at the top of the other pages.
 // `pose` says how it stands there and `extra` what stands with it. Turn it with a finger; it rests when
@@ -9,7 +9,6 @@ import { homeObject } from '../onboardModel'
 
 const REST_MS = 20000
 const HOME = { yaw: 38, size: 1 }
-export const savesData = () => { try { return !!navigator.connection?.saveData } catch { return false } }
 
 export default function HomeStage({ enriched, fall = null, label, onFail, obj: given = null, pose = HOME, extra = null }) {
   const box = useRef(null), stage = useRef(null)
@@ -19,7 +18,7 @@ export default function HomeStage({ enriched, fall = null, label, onFail, obj: g
   const held = useRef(null)
   const fallKey = JSON.stringify(fall)
   // Rebuilt when what is held changes by enough to see, not on every price tick.
-  const shape = (enriched || []).map(h => `${h.coin_id}:${Math.round(h.value / 10)}`).join()
+  const shape = objectKey(enriched)
   const own = useMemo(() => (given ? null : homeObject(enriched, { fall })), [shape, fallKey, given]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const obj = given || own

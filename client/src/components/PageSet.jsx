@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { useLanguage } from '../LanguageContext'
-import { homeObject, catOfHolding, lookOf } from '../onboardModel'
+import { homeObject, objectKey, catOfHolding, lookOf } from '../onboardModel'
 import HomeStage from './HomeStage'
+import { stageOff } from '../stageHost'
 
 // The top of a page: a dark set in the theme's own colour with the title, the
 // page's main control, and the portfolio as a live 3D object standing in the
@@ -18,18 +19,17 @@ const POSE = {
 }
 
 /** What is held, valued from prices the device already has. Asks nobody. */
+// Read during render, not after it: a frame without the object is a closed
+// set, and opening it a moment later pushed the whole page down.
 function useKnownHoldings(skip) {
-  const [rows, setRows] = useState([])
-  useEffect(() => {
-    if (skip) return undefined
-    let alive = true
-    Promise.resolve(api.getPortfolio()).then(p => {
-      const px = api.getCachedPrices((p || []).map(h => h.coin_id).join(','))
-      if (alive) setRows((p || []).map(h => ({ ...h, value: h.amount * (px[h.coin_id]?.usd || 0) || h.total_invested || 0 })))
-    }).catch(() => {})
-    return () => { alive = false }
+  return useMemo(() => {
+    if (skip) return []
+    try {
+      const p = api.peekPortfolio()
+      const px = api.getCachedPrices(p.map(h => h.coin_id).join(','))
+      return p.map(h => ({ ...h, value: h.amount * (px[h.coin_id]?.usd || 0) || h.total_invested || 0 }))
+    } catch { return [] }
   }, [skip])
-  return rows
 }
 
 /** One asset as the scene's look. */
@@ -37,10 +37,10 @@ export const lookOfAsset = (h) => lookOf({ id: h.coin_id, cat: catOfHolding(h), 
 
 export default function PageSet({ page, title, sub, onBack, backLabel, enriched, asset = null, tall = 200, className = '', children }) {
   const { t } = useLanguage()
-  const [flat, setFlat] = useState(false)
+  const [flat, setFlat] = useState(stageOff)
   const known = useKnownHoldings(!!(enriched || asset))
   const rows = enriched || known
-  const shape = rows.map(h => `${h.coin_id}:${Math.round(h.value / 10)}`).join()
+  const shape = objectKey(rows)
   const step = Math.round(tall / 10) * 10
   const one = asset && `${asset.coin_id}|${asset.coin_symbol || ''}`
   const obj = useMemo(() => {

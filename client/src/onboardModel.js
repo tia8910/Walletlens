@@ -178,6 +178,19 @@ export function writeDraft(d) {
 }
 
 /**
+ * Changes when the object should be rebuilt: something was bought or sold, or
+ * a piece's share of the whole moved by half a percent (1px of the object).
+ * Not on dollar amounts. The object draws for 20 s after every change and
+ * prices refresh every 30 to 60 s, so in a large portfolio, where any tick
+ * moves some holding by a few dollars, it never came to rest.
+ */
+export function objectKey(enriched) {
+  const rows = (enriched || []).filter(h => h?.coin_id && h.value > 0)
+  const total = rows.reduce((s, h) => s + h.value, 0)
+  return rows.map(h => `${h.coin_id}:${Math.round(h.value / total * 200)}`).sort().join()
+}
+
+/**
  * Home's object: what is really held, by value, with the smallest folded into
  * one piece. `fall` ({ crypto: 30 }) shows it as it would be after a fall, on
  * the same scale, so a loss is seen as a loss.
