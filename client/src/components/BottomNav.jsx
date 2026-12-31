@@ -132,10 +132,18 @@ const V3_NAV_ITEMS = [
     ...byId('dashboard'), labelKey: 'nlHome',
     icon: (
       <svg className="pv" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <rect className="pv-tile" x="3" y="3" width="7" height="7" rx="1.5"/>
-        <rect className="pv-tile" x="14" y="3" width="7" height="7" rx="1.5"/>
-        <rect className="pv-tile" x="3" y="14" width="7" height="7" rx="1.5"/>
-        <rect className="pv-tile" x="14" y="14" width="7" height="7" rx="1.5"/>
+        <g stroke="none">
+          <rect className="pv-fill" x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect className="pv-fill" x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect className="pv-fill" x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect className="pv-fill" x="14" y="14" width="7" height="7" rx="1.5"/>
+        </g>
+        <g>
+          <rect className="pv-tile" x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect className="pv-tile" x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect className="pv-tile" x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect className="pv-tile" x="14" y="14" width="7" height="7" rx="1.5"/>
+        </g>
       </svg>
     ),
   },
