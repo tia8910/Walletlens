@@ -52,6 +52,8 @@ export default function SmartRead({ coinId, symbol, price, source }) {
   const { t } = useLanguage()
   const peek = (tf) => api.peekCandles(coinId, symbol, tf, 200, CHART_TIMEFRAMES)?.candles || null
   const [sets, setSets] = useState(() => ({ day: peek('1d'), week: peek('1w'), h4: peek('4h') }))
+  // Until the daily candles answer, one way or the other.
+  const [waiting, setWaiting] = useState(true)
   const [ask, setAsk] = useState('')
   const [more, setMore] = useState(null) // 'signs' | 'proof'
   const alwaysOpen = !api.candleTicker(coinId)
@@ -63,13 +65,18 @@ export default function SmartRead({ coinId, symbol, price, source }) {
     const load = (key, tf) => api.getCandles(coinId, symbol, tf, 200, price || 0)
       .then(r => { if (alive && r?.candles?.length) setSets(s => ({ ...s, [key]: r.candles })) }).catch(() => {})
     // Daily first: it carries the read. The other two only add to it.
-    load('day', '1d').then(() => { if (alive) { load('week', '1w'); if (hasH4) load('h4', '4h') } })
+    load('day', '1d').then(() => { if (alive) { setWaiting(false); load('week', '1w'); if (hasH4) load('h4', '4h') } })
     return () => { alive = false }
   }, [coinId, symbol, price > 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = price || sets.day?.at(-1)?.c || 0
   const r = useMemo(() => (sets.day ? smartRead({ ...sets, price: now, alwaysOpen }) : null), [sets, now, alwaysOpen])
-  if (!r) return null
+  // Hold the panel's place while it loads: it is taller than a phone screen and
+  // sits above the chart, which it used to push out of view when it arrived.
+  // Fiat, bonds and real assets have no market candles to wait for.
+  if (!r) return waiting && coinId && !/^(fiat|bond|other):/.test(coinId)
+    ? <section className="sr is-wait" aria-label={t('srTitle')} aria-busy="true"><small className="sr-k">{t('srTitle')}</small><p className="sr-sub">{t('tkFetching')}</p></section>
+    : null
 
   const day = r.trend['1d'], week = r.trend['1w']
   const ups = day ? day.votes.filter(v => v.v > 0).length : 0

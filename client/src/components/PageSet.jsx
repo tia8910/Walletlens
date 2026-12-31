@@ -18,18 +18,17 @@ const POSE = {
 }
 
 /** What is held, valued from prices the device already has. Asks nobody. */
+// Read during render, not after it: a frame without the object is a closed
+// set, and opening it a moment later pushed the whole page down.
 function useKnownHoldings(skip) {
-  const [rows, setRows] = useState([])
-  useEffect(() => {
-    if (skip) return undefined
-    let alive = true
-    Promise.resolve(api.getPortfolio()).then(p => {
-      const px = api.getCachedPrices((p || []).map(h => h.coin_id).join(','))
-      if (alive) setRows((p || []).map(h => ({ ...h, value: h.amount * (px[h.coin_id]?.usd || 0) || h.total_invested || 0 })))
-    }).catch(() => {})
-    return () => { alive = false }
+  return useMemo(() => {
+    if (skip) return []
+    try {
+      const p = api.peekPortfolio()
+      const px = api.getCachedPrices(p.map(h => h.coin_id).join(','))
+      return p.map(h => ({ ...h, value: h.amount * (px[h.coin_id]?.usd || 0) || h.total_invested || 0 }))
+    } catch { return [] }
   }, [skip])
-  return rows
 }
 
 /** One asset as the scene's look. */
