@@ -754,15 +754,22 @@ let _chartCache = (() => { try { return JSON.parse(localStorage.getItem(_CHART_C
 // market-data mirror, with the same API. Both are asked at once and the
 // first usable answer wins, so a blocked host costs nothing.
 const BINANCE_HOSTS = ['https://api.binance.com', 'https://data-api.binance.vision'];
-async function binanceKlines(sym, interval, limit, ms = 6000) {
+// The smart read and the chart under it ask for the same candles at the same
+// moment, so a request already on its way is shared.
+const _klinesOnTheWay = new Map();
+function binanceKlines(sym, interval, limit, ms = 6000) {
   const path = `/api/v3/klines?symbol=${encodeURIComponent(sym + 'USDT')}&interval=${interval}&limit=${limit}`;
-  return Promise.any(BINANCE_HOSTS.map(async (h) => {
+  const sent = _klinesOnTheWay.get(path);
+  if (sent) return sent;
+  const req = Promise.any(BINANCE_HOSTS.map(async (h) => {
     const res = await fetchWithTimeout(h + path, ms);
     if (!res.ok) throw new Error(String(res.status));
     const rows = await res.json();
     if (!Array.isArray(rows) || !rows.length) throw new Error('empty');
     return rows;
-  }));
+  })).finally(() => _klinesOnTheWay.delete(path));
+  _klinesOnTheWay.set(path, req);
+  return req;
 }
 
 // Candles for a token that trades only on decentralized exchanges
