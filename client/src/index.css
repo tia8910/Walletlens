@@ -2631,11 +2631,13 @@ tr:last-child td { border-bottom: none; }
   0%,100% { border-color: rgba(var(--g-rgb),0.3); box-shadow: 0 0 0 0 rgba(var(--g-rgb),0); }
   50%      { border-color: rgba(var(--g-rgb),0.6); box-shadow: 0 0 24px 2px rgba(var(--g-rgb),0.12); }
 }
+/* Moves with transform, not left: a looping left is a layout shift every frame.
+   450% of its own 40% width is the old -60% to 120% of the button. */
 @keyframes ade-shimmer {
-  0%   { left: -60%; opacity: 0; }
+  0%   { transform: translateX(0); opacity: 0; }
   20%  { opacity: 1; }
   80%  { opacity: 1; }
-  100% { left: 120%; opacity: 0; }
+  100% { transform: translateX(450%); opacity: 0; }
 }
 .ade-trigger:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(var(--g-rgb),0.22); }
 .ade-trigger:active { transform: scale(0.98); }
@@ -6507,7 +6509,7 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
 .alpha-breakdown-bar-wrap { height: 5px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
 .alpha-breakdown-bar { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
 .alpha-score-empty { padding: 1.5rem; text-align: center; }
-.alpha-empty-hint { font-size: 0.85rem; margin-top: 0.5rem; }
+.alpha-empty-hint { font-size: 0.85rem; margin-top: 0.5rem; min-height: 2lh; } /* two lines: its text changes while prices load */
 
 /* Section cards */
 .alpha-section-card { padding: 1.1rem 1.25rem; }
@@ -8614,15 +8616,17 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
   content: '';
   position: absolute;
   top: 0; left: -80%;
-  width: 55%; height: 100%;
+  width: 55%; height: 100%; --sweep: 436.4%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
   transform: skewX(-18deg);
   animation: lp-cta-shimmer 2.8s ease-in-out infinite;
   pointer-events: none;
 }
+/* --sweep carries the band from -80% to 160% of the button, in its own widths.
+   Moved with transform: a looping left is a layout shift every frame. */
 @keyframes lp-cta-shimmer {
-  0% { left: -80%; }
-  55%, 100% { left: 160%; }
+  0% { transform: translateX(0) skewX(-18deg); }
+  55%, 100% { transform: translateX(var(--sweep)) skewX(-18deg); }
 }
 .lp .lp-cta-primary:hover {
   transform: translateY(-3px) scale(1.028);
@@ -8665,8 +8669,8 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
 .lp .lp-cta-ghost::before {
   content: '';
   position: absolute;
-  top: 0; left: -75%;
-  width: 50%; height: 100%;
+  top: 0; left: -80%;
+  width: 50%; height: 100%; --sweep: 480%;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent);
   transform: skewX(-18deg);
   animation: lp-cta-shimmer 4.2s ease-in-out infinite;

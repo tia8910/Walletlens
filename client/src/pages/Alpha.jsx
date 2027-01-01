@@ -115,6 +115,7 @@ export default function Alpha() {
   const [gems, setGems]             = useState([])
   const [loading, setLoading]       = useState(true)
   const [lastUpdate, setLastUpdate] = useState(null)
+  const [holds, setHolds]           = useState(false)
   const refreshRef = useRef(null)
 
   useEffect(() => {
@@ -162,6 +163,7 @@ export default function Alpha() {
         Promise.resolve(),
       ])
 
+      setHolds(portfolio?.length > 0)
       if (!portfolio?.length) return
 
       // Every id, including stock:, metal: and fiat:. This filter used to
@@ -377,7 +379,8 @@ export default function Alpha() {
       ) : (
         <div className="glass-card alpha-score-card alpha-score-empty">
           <div className="alpha-score-label">{t('axScoreLabel')}</div>
-          <div className="alpha-empty-hint muted">{t('axEmptyHint')}</div>
+          <div className="alpha-empty-hint muted">{/* Someone who holds assets is not told to add some because prices failed. */}
+            {t(!holds ? 'axEmptyHint' : loading ? 'axLoadingSignals' : 'axMarketUnavailable')}</div>
         </div>
       )}
 
