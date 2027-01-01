@@ -107,6 +107,7 @@ function SectionHead({ icon, title, sub, live }) {
 // ─────────────────────────────────────────────────────────────────────────
 export default function Alpha() {
   const { t } = useLanguage()
+  const [holds, setHolds]           = useState(false)
   const [enriched, setEnriched]     = useState([])
   const [prices, setPrices]         = useState({})
   const [trending, setTrending]     = useState([])
@@ -115,7 +116,6 @@ export default function Alpha() {
   const [gems, setGems]             = useState([])
   const [loading, setLoading]       = useState(true)
   const [lastUpdate, setLastUpdate] = useState(null)
-  const [holds, setHolds]           = useState(false)
   const refreshRef = useRef(null)
 
   useEffect(() => {
