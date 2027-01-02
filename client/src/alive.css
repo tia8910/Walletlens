@@ -267,6 +267,9 @@ html.wl-v2.wl-v3 .av .coach-tab-active { color: var(--ink-a); border-color: var(
 html.wl-v2.wl-v3 .an-parts button { width: auto; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .an-parts span { display: block; font-size: 52px; line-height: 1.1; font-weight: 200; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } .an-parts .is-low { color: var(--loss); }
 .an-parts b { display: block; font-weight: 600; font-size: 16px; } .an-parts small { font-size: 13.5px; color: var(--mute); }
+/* The old drifting fill and glow are painted over by the rules below, but still
+   restyled the page every frame. */
+html.wl-v2.wl-v3 .av .ade-trigger { animation: none; }
 /* The page's main AI action: a lacquer panel. */
 html.wl-v2.wl-v3 .av .ade-trigger:not(.gp-trigger), html.wl-v2.wl-v3 .av .asp-card {
   position: relative; margin: 26px 0 !important; padding: 28px 24px !important; border: 0 !important; border-radius: 30px !important; color: #f3f1ea; box-shadow: none !important;

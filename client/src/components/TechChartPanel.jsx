@@ -56,12 +56,16 @@ export default function TechChartPanel({ enriched, initialPick = null, head = nu
   const { t } = useLanguage()
   const navigate = useNavigate()
   const assets = useMemo(() => {
-    const own = (enriched || []).filter(chartable).slice().sort((a, b) => (b.value || 0) - (a.value || 0))
+    // Before a first price is known, what was paid stands in for the value.
+    const size = (h) => h.value || h.total_invested || 0
+    const own = (enriched || []).filter(chartable).slice().sort((a, b) => size(b) - size(a))
     return own.length ? own : MAJORS
   }, [enriched])
   // A holding's long-press "Technical analysis" arrives with its coin, so
   // the page opens on that asset instead of the first one in the list.
-  const [picked, setPicked] = useState(initialPick)
+  // The largest holding is chosen once: following the order as prices arrive
+  // swapped the chart being read for another one, and downloaded both.
+  const [picked, setPicked] = useState(() => initialPick || (assets === MAJORS ? null : assets[0].coin_id))
   // An asset found by search, charted even though it is not held.
   const [found, setFound] = useState(null)
   const [query, setQuery] = useState('')

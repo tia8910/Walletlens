@@ -21,9 +21,11 @@ export default function Technicals() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
-  const [portfolio, setPortfolio] = useState([])
-  const [prices, setPrices] = useState({})
-  const [loaded, setLoaded] = useState(false)
+  // Like Home, the first frame uses the holdings and last prices already on
+  // this device. Starting empty drew a "Loading" card that the page replaced.
+  const [portfolio, setPortfolio] = useState(() => { try { return api.peekPortfolio() } catch { return [] } })
+  const [prices, setPrices] = useState(() => { try { return api.getCachedPrices(portfolio.map(h => h.coin_id).join(',')) } catch { return {} } })
+  const [loaded, setLoaded] = useState(portfolio.length > 0)
   const [coinTargets, setCoinTargets] = useState({})
   const loadTargets = () => api.getCoinTargets().then(ct => setCoinTargets(ct || {})).catch(() => {})
 
@@ -38,7 +40,7 @@ export default function Technicals() {
       loadTargets()
       if (p.length) {
         const ids = p.map(h => h.coin_id).join(',')
-        api.getPrices(ids).then(px => alive && setPrices(px || {})).catch(() => {})
+        api.getPrices(ids).then(px => alive && setPrices(was => ({ ...was, ...px }))).catch(() => {})
       }
       setLoaded(true)
     }
