@@ -63,6 +63,31 @@ function fmtPrice(n) {
   return v.toLocaleString(undefined, { maximumSignificantDigits: 6 })
 }
 
+// The page before any request answers: the name, symbol and class this device
+// already knows. Drawn in the first frame, so the 3D set and the Sell and Alert
+// buttons do not arrive a frame later and push everything down.
+function coinShell(coinId, h) {
+  const category = categoryFor(coinId)
+  const meta = ASSET_CATEGORIES[category]
+  return {
+    id: coinId,
+    name: h?.coin_name || (h?.coin_symbol || coinId).toUpperCase(),
+    symbol: (h?.coin_symbol || coinId.replace(STOCK_PREFIX, '').replace('metal:', '')).toUpperCase(),
+    price: 0, change24: 0,
+    image: h?.coin_image || '',
+    category,
+    categoryLabel: meta?.label,
+    categoryIcon: meta?.icon,
+    categoryColor: meta?.color,
+  }
+}
+function firstAsset(coinId) {
+  try {
+    const holdings = api.peekPortfolio().find(p => p.coin_id === coinId) || null
+    return { holdings, coin: coinId ? coinShell(coinId, holdings) : null }
+  } catch { return { holdings: null, coin: null } }
+}
+
 export default function AssetDetail() {
   const { t, lang } = useLanguage()
   const { coinId: paramCoinId } = useParams()
@@ -75,8 +100,9 @@ export default function AssetDetail() {
   const navigate = useNavigate()
   const [chartData, setChartData] = useState([])
   const [chartDays, setChartDays] = useState(7)
-  const [coin, setCoin] = useState(null)
-  const [holdings, setHoldings] = useState(null)
+  const [first] = useState(() => firstAsset(coinId))
+  const [coin, setCoin] = useState(first.coin)
+  const [holdings, setHoldings] = useState(first.holdings)
   // Full portfolio (this asset + everything else), so the trade sheet's
   // "Buy with" balance lookup can find USDT/USDC/BTC/USD — not just this coin.
   const [allHoldings, setAllHoldings] = useState([])
@@ -151,8 +177,6 @@ export default function AssetDetail() {
     // Render the shell immediately from sync localStorage data — never
     // block the page on a network call. Network results then fill in.
     const nonCrypto = isNonCryptoId(coinId)
-    const cat = categoryFor(coinId)
-    const catMeta = ASSET_CATEGORIES[cat]
 
     // Local-only sync data — instant
     let portfolio = []
@@ -184,17 +208,7 @@ export default function AssetDetail() {
 
     // Initial coin shell from local + already-cached prices (priceCache
     // is hydrated synchronously from localStorage at module load)
-    setCoin(prev => prev || {
-      id: coinId,
-      name: h?.coin_name || (h?.coin_symbol || coinId).toUpperCase(),
-      symbol: (h?.coin_symbol || coinId.replace(STOCK_PREFIX, '').replace('metal:', '')).toUpperCase(),
-      price: 0, change24: 0,
-      image: h?.coin_image || '',
-      category: cat,
-      categoryLabel: catMeta?.label,
-      categoryIcon: catMeta?.icon,
-      categoryColor: catMeta?.color,
-    })
+    setCoin(prev => prev || coinShell(coinId, h))
 
     // Background — fetch prices + image + detail in parallel, fill in
     // as each resolves. Never throws to the caller; never blocks the UI.
@@ -329,6 +343,8 @@ export default function AssetDetail() {
             {/* No price yet (or none reachable): a dash, not "$0.00" and a green
                 0.00%, which read as the asset having crashed to nothing. */}
             <div className="ac-big">{pNow > 0 ? `$${fmtPrice(pNow)}` : '—'}</div>
+            {/* Holds the 24h line's space, so the chart does not drop when the price lands. */}
+            {!(pNow > 0) && !isRealAsset && <span className="ac-chg is-wait" aria-hidden="true">&nbsp;</span>}
             {pNow > 0 && !isRealAsset && (
               <span className={`ac-chg ${(coin?.change24 || 0) >= 0 ? 'is-up' : 'is-dn'}`}>
                 {(coin?.change24 || 0) >= 0 ? '▲' : '▼'} {Math.abs(coin?.change24 || 0).toFixed(2)}% · 24h

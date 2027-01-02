@@ -165,9 +165,21 @@ function studio(renderer) {
  * ({ key, look }: one great coin standing in the hoops, for a single asset),
  * floor (height of a red line under the object), hoopY (where the hoops hang).
  */
+// Less than this since the last frame drawn: skip one. See frame().
+const MIN_FRAME_MS = 9.5
+// The longest the first picture waits for the shaders.
+const PRIME_MAX_MS = 4000
+// How long its preparation works before letting the page go first.
+const PRIME_SLICE_MS = 40
+
 export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } = {}) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true })
+  // Reading a shader's log makes the page wait for the graphics driver.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
+  // Remembered by three after the first ask. Asked later, it waits for all the
+  // drawing queued before it.
+  renderer.capabilities.getMaxAnisotropy()
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.25
   renderer.shadowMap.enabled = true
@@ -330,16 +342,75 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
   }
 
   const v = { md: 0, fo: 0, fp: 0, hy: 70, hp: 0, x: null, y: 0, s: 1, yaw: 0, p: 200, po: 0, g: 330, go: 0, gh: 100, c: 0 }
-  let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false
+  let T = null, last = 0, clock = 0, raf = 0, sweep = 9, awake = 0, paused = false, stopped = false
+  // Building every piece and its shaders inside the first frame froze the page
+  // for as long as that took. Instead each piece is built in a task of its own,
+  // the shaders are left with the driver, and drawing starts when it is done.
+  let primed = false, priming = false
+  async function prime() {
+    priming = true
+    let since = performance.now()
+    const beat = async (ms = 0) => { await new Promise(ok => { setTimeout(ok, ms) }); since = performance.now() }
+    // Hand the page back once this task has run long enough to be felt.
+    const breathe = () => (performance.now() - since > PRIME_SLICE_MS ? beat() : null)
+    try {
+      for (const L of T.layers) {
+        await breathe()
+        if (stopped) return
+        slabFor(L)
+      }
+      await breathe()
+      if (stopped) return
+      resize()
+      step(16)                           // so what is on show, lights included, is as the first frame has it
+      // Only what is on show: the glass case and the rest wait until a page asks.
+      const shown = new Map()
+      scene.traverseVisible(o => { if (o.material && !shown.has(o.material)) shown.set(o.material, o) })
+      for (const o of shown.values()) {
+        await breathe()
+        if (stopped) return
+        renderer.compile(o, camera, scene)
+      }
+      const giveUp = performance.now() + PRIME_MAX_MS
+      // One at a time: where the driver cannot say whether a shader is ready,
+      // asking for its uniforms is what waits for it, so each wait stands alone.
+      for (const p of [...renderer.info.programs]) {
+        await breathe()
+        while (!stopped && performance.now() < giveUp && !p.isReady()) await beat(4)
+        if (stopped) return
+        p.getUniforms()
+      }
+    } catch { /* the first frame does the work itself, as it used to */ }
+    primed = true; priming = false
+    awake = performance.now()
+    run()
+  }
+  // Asks for the next frame. With nothing to draw no frame is asked for at
+  // all: an empty loop still wakes the page 60 to 120 times a second.
+  function run() {
+    if (raf || priming || !T || paused || stopped) return
+    if (primed) raf = requestAnimationFrame(frame)
+    else prime()
+  }
   function frame(now) {
-    raf = requestAnimationFrame(frame)
-    if (!T || paused || document.hidden) { last = 0; return }
+    raf = 0
+    if (!T || paused) { last = 0; return }
     // At rest the last picture stays up; a touch or a change starts it again.
     if (T.rest && now - awake > T.rest && !T.drag) { last = 0; return }
+    run()
+    if (document.hidden) { last = 0; return }
+    // A 120 Hz screen gets every other frame: slow turns look the same and
+    // cost half. 60 and 90 Hz screens get all of theirs.
+    if (last && now - last < MIN_FRAME_MS) return
     resize()
     const ms = last ? now - last : 16
     last = now
     judge(ms)
+    step(ms)
+    renderer.render(scene, camera)
+  }
+  /** Move everything on by `ms`. Draws nothing. */
+  function step(ms) {
     const dt = Math.min(.05, ms / 1000), calm = still.matches
     if (!calm) clock += dt
     const e = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-r * dt)))
@@ -408,16 +479,14 @@ export function createOnboardScene(canvas, { coinLooks = [], logoUrls = null } =
       for (let i = 0; i < N; i++) { const y = p.getY(i) + dt * (4 + i % 7); p.setY(i, y > 450 ? -450 : y) }
       p.needsUpdate = true
     }
-    renderer.render(scene, camera)
   }
-  raf = requestAnimationFrame(frame)
-
   return {
     /** Draw again from now: something was touched. */
-    wake() { awake = performance.now() },
-    pause(on) { paused = on; if (!on) awake = performance.now() },
-    set(t) { awake = performance.now(); if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t },
+    wake() { awake = performance.now(); run() },
+    pause(on) { paused = on; if (!on) { awake = performance.now(); run() } },
+    set(t) { awake = performance.now(); if (T && t.sweep !== T.sweep && !still.matches) sweep = 0; T = t; run() },
     stop() {
+      stopped = true
       cancelAnimationFrame(raf)
       for (const [k, S] of [...slabs]) drop(k, S)
       scene.traverse(o => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.() })

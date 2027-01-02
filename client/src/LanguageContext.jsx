@@ -44,19 +44,32 @@ export const LANGUAGES = [
 const RTL = new Set(LANGUAGES.filter(l => l.rtl).map(l => l.code))
 const SUPPORTED = new Set(LANGUAGES.map(l => l.code))
 
-const LanguageContext = createContext(null)
-
-export function LanguageProvider({ children }) {
-  const firstRun = useRef(true)
-  const [lang, setLang] = useState(() => {
+/**
+ * The language the app opens in: the saved choice, else the browser's, else
+ * English.
+ *
+ * Exported because main.jsx asks the same question before mounting, to fetch
+ * that dictionary first, and the inline script vite.config.js writes into
+ * index.html asks it again to preload the chunk. All three must agree, or the
+ * wrong dictionary is waited on.
+ */
+export function initialLanguage() {
+  try {
     // Validate what comes out of storage: an unsupported code would resolve
     // every key to the English fallback while the UI claimed another language.
     const saved = localStorage.getItem('wl_lang')
     if (saved && SUPPORTED.has(saved)) return saved
-    const browser = (navigator.language || navigator.userLanguage || '').toLowerCase()
-    const match = LANGUAGES.find(l => browser.startsWith(l.code))
-    return match ? match.code : 'en'
-  })
+  } catch { /* storage blocked: fall through to the browser's language */ }
+  const browser = (navigator.language || navigator.userLanguage || '').toLowerCase()
+  const match = LANGUAGES.find(l => browser.startsWith(l.code))
+  return match ? match.code : 'en'
+}
+
+const LanguageContext = createContext(null)
+
+export function LanguageProvider({ children }) {
+  const firstRun = useRef(true)
+  const [lang, setLang] = useState(initialLanguage)
 
   // Non-English dictionaries are code-split and fetched on demand (see
   // src/i18n.js). `t` below reads straight from the shared `translations`

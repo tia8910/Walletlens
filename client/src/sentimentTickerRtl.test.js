@@ -12,7 +12,8 @@ const src = readFileSync(join(here, 'components/SentimentTicker.jsx'), 'utf8')
 describe('sentiment ticker in right-to-left languages', () => {
   it('scrolls the other way when the page is right to left', () => {
     expect(src).toMatch(/const dir = isRtl \? 1 : -1/)
-    expect(src).toMatch(/posRef\.current \+= 0\.6 \* dir/)
+    expect(src).toMatch(/translateX\(\$\{dir \* half\}px\)/)
+    expect(src).not.toMatch(/requestAnimationFrame/)
   })
 
   it('translates the mood badge instead of printing English', () => {

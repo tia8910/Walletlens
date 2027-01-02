@@ -51,6 +51,18 @@ export function niceStep(span, count = 4) {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p
 }
 
+// Heights of the RSI strip and the date row, drawn under the candles.
+const RSI_H = 58
+const DATE_H = 16
+
+/**
+ * The height the finished chart takes for a given candle height: candles, RSI
+ * strip and dates, plus the readout line and its gap (1.1rem + 0.3rem, .sc-readout
+ * and .sc-wrap in v2.css). A placeholder this tall means nothing below the
+ * chart moves when the candles arrive.
+ */
+export const chartBoxHeight = (height) => `calc(${height + RSI_H + DATE_H}px + 1.4rem)`
+
 /**
  * Which levels fit on the price scale. A level within `slack` of the candle
  * range widens the scale to show it; one further out is drawn pinned to the
@@ -117,8 +129,8 @@ export default function SignalChart({ candles, visible, calc, height = 260, clos
   const padR = 70, padT = 10
   const mainH = height
   const rsiOn = !!calc?.rsi?.some?.(v => v != null)
-  const rsiH = rsiOn ? 58 : 0
-  const dateH = 16
+  const rsiH = rsiOn ? RSI_H : 0
+  const dateH = DATE_H
   const totalH = mainH + rsiH + dateH
   const last = calc?.last && calc.last.i >= from ? calc.last : null
   const sigOn = !!calc?.params?.signals?.on
