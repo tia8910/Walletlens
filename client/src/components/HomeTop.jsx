@@ -10,6 +10,7 @@ import { CurFlag } from './CurrencyPicker'
 import { THEMES } from '../ThemeContext'
 import { isStablecoin } from '../stablecoins'
 import HomeStage from './HomeStage'
+import { stageOff } from '../stageHost'
 import MinuteCard from './MinuteCard'
 
 // The top of Home is a stage: the portfolio as a live 3D object with the
@@ -156,7 +157,7 @@ export default function HomeTop({ enriched = [], watch = [], totalValue = 0, tod
   }[mood]
 
   const stage = useStage(enriched.some(h => h.value > 0))
-  const [flat, setFlat] = useState(false)          // no 3D on this phone
+  const [flat, setFlat] = useState(stageOff)       // no 3D on this phone
   const [fall, setFall] = useState(null)           // { crypto: 30 }: the object after a bad month
   const fallen = fall ? enriched.reduce((s, h) => s + (h.value || 0) * (/^stock:/.test(h.coin_id) ? fall.stock || 0 : /^(fiat|metal|other|bond):/.test(h.coin_id) || isStablecoin(h.coin_id, h.coin_symbol) ? 0 : fall.crypto || 0) / 100, 0) : 0
   const [whole, cents] = splitMoney(totalValue - fallen, cv)

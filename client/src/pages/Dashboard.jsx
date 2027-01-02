@@ -2,10 +2,6 @@ import { lazy, Suspense, memo, useEffect, useMemo, useRef, useState, useCallback
 import { createPortal } from 'react-dom'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { isV2Active } from '../v2Preview'
-import {
-  ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
-  PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
-} from 'recharts'
 import { usSessionOpen } from '../data/markets'
 import { api, getCachedCoinImage } from '../api'
 import { useSwipeDismiss } from '../hooks/useSwipeDismiss'
@@ -58,7 +54,7 @@ import { reportInstallReferrer } from '../installReferrer'
 import { noteSupportOpen } from '../supportNudge'
 import SupportNudge from '../components/SupportNudge'
 import { VOICE_API, voiceProxy } from '../apiHosts.js'
-import { dataUrl } from '../apiHosts.js'
+import { loadMarketSnapshot } from '../marketSnapshot.js'
 import { sevenDayMap, sparkMap, trendFor } from '../assetTrend'
 import TrendArrow, { TrendBadge } from '../components/TrendArrow'
 import { MoneyFlowBadge } from '../components/MoneyFlow'
@@ -75,6 +71,53 @@ let _qrBackupPromise = null
 const _loadQrBackup = () => {
   if (!_qrBackupPromise) _qrBackupPromise = import('../utils/qrBackup')
   return _qrBackupPromise
+}
+
+// recharts (~440 KB raw, the largest chunk the Dashboard used to pull in)
+// loads only once a chart is actually on screen.
+//
+// It was a static import, so every Dashboard visit downloaded and evaluated the
+// whole library before the Dashboard module could run at all — the net-worth
+// figure and holdings waited on it. Yet the default Home draws none of these
+// charts: they belong to the classic overview (?look=classic) and the demo.
+// Now the first chart to render mounts a placeholder of its exact height, the
+// placeholder starts the import, and every chart fills in when it lands, with
+// nothing below it shifting. A Home with no chart never fetches the library.
+let _recharts = null
+let _rechartsPromise = null
+const _rechartsWaiters = new Set()
+function loadRecharts() {
+  if (!_rechartsPromise) {
+    _rechartsPromise = import('recharts').then(m => {
+      _recharts = m
+      for (const fn of _rechartsWaiters) fn(m)
+      _rechartsWaiters.clear()
+      return m
+    }, err => { _rechartsPromise = null; throw err })
+  }
+  return _rechartsPromise
+}
+function ChartSlot({ height }) {
+  useEffect(() => { loadRecharts().catch(() => {}) }, [])
+  return <div style={{ width: '100%', height }} aria-hidden="true" />
+}
+const NoChart = () => null
+const CHARTS_PENDING = {
+  ...Object.fromEntries([
+    'AreaChart', 'Area', 'BarChart', 'Bar', 'ComposedChart', 'Line', 'PieChart', 'Pie', 'Cell',
+    'Tooltip', 'XAxis', 'YAxis', 'CartesianGrid', 'ReferenceLine',
+  ].map(name => [name, NoChart])),
+  ResponsiveContainer: ChartSlot,
+}
+function useRecharts() {
+  const [mod, setMod] = useState(_recharts)
+  useEffect(() => {
+    if (mod) return
+    if (_recharts) { setMod(_recharts); return }
+    _rechartsWaiters.add(setMod)
+    return () => { _rechartsWaiters.delete(setMod) }
+  }, [mod])
+  return mod || CHARTS_PENDING
 }
 
 // Lazy-loaded: modals, tab-specific panels, and below-the-fold overview widgets
@@ -2890,7 +2933,26 @@ const PortfolioBrief = memo(function PortfolioBrief({ enriched, totalValue, tota
   )
 })
 
+// What this device already knows, for the first render. An unreadable store
+// gives the old empty start, and loadAll() reports or recovers as before.
+function firstHoldings() {
+  try {
+    const portfolio = api.peekPortfolio()
+    const images = {}
+    for (const h of portfolio) {
+      const url = getCachedCoinImage(h.coin_id)
+      if (url) images[h.coin_id] = url
+    }
+    const ids = [...new Set([...portfolio.map(h => h.coin_id), GOLD_ID, SILVER_ID])]
+    return { portfolio, images, prices: portfolio.length ? api.getCachedPrices(ids.join(',')) || {} : {} }
+  } catch { return { portfolio: [], images: {}, prices: {} } }
+}
+
 export default function Dashboard() {
+  const {
+    ResponsiveContainer, AreaChart, Area, BarChart, Bar, ComposedChart, Line,
+    PieChart, Pie, Cell, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine,
+  } = useRecharts()
   const newLook = useNewLook()
   const navigate = useNavigate()
   const location = useLocation()
@@ -2902,16 +2964,21 @@ export default function Dashboard() {
   })()
   const { t, lang } = useLanguage()
   const [isTabPending, startTabTransition] = useTransition()
-  const [portfolio, setPortfolio]         = useState([])
-  const portfolioRef = useRef([])
+  // The first frame draws the holdings, last quotes and logos saved on this
+  // device. Starting empty painted a one-line "Loading your portfolio…" page
+  // that the whole of Home then replaced: a layout shift of 0.88 on every
+  // visit. loadAll() still runs on mount and fetches live prices.
+  const [first] = useState(firstHoldings)
+  const [portfolio, setPortfolio]         = useState(first.portfolio)
+  const portfolioRef = useRef(first.portfolio)
   const loadAllRef = useRef(null)
-  const [prices, setPrices]               = useState({})
+  const [prices, setPrices]               = useState(first.prices)
   // Weekly change per coin, used only to give the trend marker a window
   // longer than a day. Absent until market.json loads, and absent for every
   // coin outside its top 250, in which case trendFor falls back to 24h.
   const [sevenDay, setSevenDay]           = useState({})
   const [sparks, setSparks]               = useState({})
-  const [coinImages, setCoinImages]       = useState({})
+  const [coinImages, setCoinImages]       = useState(first.images)
   const [transactions, setTransactions]   = useState([])
   const [wallets, setWallets]             = useState([])
   // Portfolio wallet filter ('all' = every wallet combined).
@@ -2980,8 +3047,7 @@ export default function Dashboard() {
     // One request, no polling. A weekly number does not change fast enough to
     // be worth refetching, and a failure here costs the arrows their longer
     // window, not the dashboard.
-    fetch(dataUrl('market.json') + '?t=' + Math.floor(Date.now() / 3_600_000))
-      .then(r => r.ok ? r.json() : null)
+    loadMarketSnapshot()
       .then(d => {
         if (cancelled || !d?.coins) return
         setSevenDay(sevenDayMap(d.coins))
@@ -4463,8 +4529,11 @@ export default function Dashboard() {
             // While the first load is in flight, show a lightweight loading
             // line instead of the empty-state CTA — otherwise a returning user
             // with holdings sees a blank flash on slow connections and may
-            // think their data was wiped.
-            if (!loaded) return (
+            // think their data was wiped. Only until the holdings are read from
+            // this device: `loaded` also waits for the price request, and the
+            // line then sat above a list already on screen and moved it when
+            // it went away.
+            if (!loaded && enriched.length === 0) return (
               <div className="dvx-loading-holdings" style={{ padding:'2.5rem 1rem', textAlign:'center', color:'var(--text-sub)', fontSize:'0.9rem' }}>
                 {t('dsLoadingPortfolio')}
               </div>
