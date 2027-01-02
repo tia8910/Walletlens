@@ -6348,6 +6348,8 @@ button.wl-topbar-x { background: none; border: none; cursor: pointer; font: inhe
 .alpha-score-label { font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.1rem; }
 .alpha-score-body { display: flex; align-items: center; gap: 1.5rem; }
 .alpha-score-body.is-pending { visibility: hidden; }
+.alpha-score-failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; text-align: center; font-size: 0.85rem; }
+.alpha-score-card { position: relative; }
 .alpha-score-meta { flex: 1; }
 .alpha-score-grade { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 0.9rem; }
 .alpha-score-breakdown { display: flex; flex-direction: column; gap: 0.55rem; }

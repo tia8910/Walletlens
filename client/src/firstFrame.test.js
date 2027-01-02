@@ -33,7 +33,7 @@ describe('the first frame of an app page', () => {
   it('holds the Alpha score card for people with holdings, not a hint to add some', () => {
     const src = readFileSync(join(here, 'pages/Alpha.jsx'), 'utf8')
     expect(src).toMatch(/api\.peekPortfolio\(\)/)
-    expect(src).toMatch(/calcAlphaScore\(enriched, prices\) \|\| \(loading \? pending : null\)/)
+    expect(src).toMatch(/calcAlphaScore\(enriched, prices\) \|\| \(loading \|\| holds \? pending : null\)/)
   })
 })
 

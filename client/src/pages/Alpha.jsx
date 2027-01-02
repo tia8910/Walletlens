@@ -281,7 +281,7 @@ export default function Alpha() {
     }
   }
 
-  const alphaScore = calcAlphaScore(enriched, prices) || (loading ? pending : null)
+  const alphaScore = calcAlphaScore(enriched, prices) || (loading || holds ? pending : null)
 
   // My portfolio signals — every holding with a confirmed live price, of any
   // asset class. A stock down 9% on the day is exactly the thing this panel
@@ -391,6 +391,9 @@ export default function Alpha() {
               </div>
             </div>
           </div>
+          {/* Prices failed: say so in the space already held. Closing it would
+              pull the cards below up under the reader's thumb. */}
+          {alphaScore.pending && !loading && <div className="alpha-score-failed muted" role="status">{t('axMarketUnavailable')}</div>}
         </div>
       ) : (
         <div className="glass-card alpha-score-card alpha-score-empty">
